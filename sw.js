@@ -1,9 +1,10 @@
 // Awana Retro Arcade — Offline Service Worker
-const CACHE_NAME = 'awanacade-v27';
+const CACHE_NAME = 'awanacade-v28';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './arcade.html',
+  './terminal.html',
   './js/terminal-missions.js',
   './docs/COVENANT_TERMINAL.md',
   './manifest.json',

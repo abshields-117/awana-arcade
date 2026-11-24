@@ -8,15 +8,13 @@ test('original arcade dashboard survives at arcade.html with all cabinets and li
   assert.ok((html.match(/class="game-card/g)||[]).length>=27);
   assert.ok((html.match(/href="games\//g)||[]).length>=23);
   for(const game of ['faith_dash','ark_deluge_physics','royalty_runway','super_tetra_16','phantom_manor','path_of_hallows','noah_ark_screensaver','flaming_sword_defense','noah_raindrop_rush']) assert.match(html,new RegExp(`games/${game}\\.html`));
-  assert.match(html,/COVENANT TERMINAL/);
-  assert.match(html,/sessionStorage\.removeItem/);
+  assert.doesNotMatch(html,/COVENANT TERMINAL|MoR SUPPORT DISPLAY|RELOCK SESSION/);
 });
 
-test('terminal landing includes safe session redirect and accessible hidden leader gate',()=>{
-  const html=read('index.html');
+test('archived terminal remains directly accessible with leader gate',()=>{
+  const html=read('terminal.html');
   assert.match(html,/COVENANT\/\/TERMINAL/);
   assert.match(html,/try\s*\{[\s\S]*sessionStorage/);
-  assert.match(html,/covenant-terminal-unlocked/);
   assert.match(html,/arcade\.html/);
   assert.match(html,/role="dialog"/);
   assert.match(html,/aria-label="Leader access"/);
@@ -48,12 +46,12 @@ test('terminal landing includes safe session redirect and accessible hidden lead
   assert.doesNotMatch(html,/eval\s*\(/);
 });
 
-test('manifest starts at terminal and service worker precaches all takeover files with a new cache',()=>{
+test('manifest starts at restored arcade and service worker preserves archived mission',()=>{
   const manifest=JSON.parse(read('manifest.json'));
-  assert.equal(manifest.start_url,'./index.html');
+  assert.equal(manifest.start_url,'./arcade.html');
   const sw=read('sw.js');
-  assert.match(sw,/awanacade-v27/);
-  for(const asset of ['./index.html','./arcade.html','./js/terminal-missions.js']) assert.ok(sw.includes(`'${asset}'`),asset);
+  assert.match(sw,/awanacade-v28/);
+  for(const asset of ['./index.html','./arcade.html','./terminal.html','./js/terminal-missions.js']) assert.ok(sw.includes(`'${asset}'`),asset);
   assert.match(sw,/ignoreSearch:\s*true/);
 });
 

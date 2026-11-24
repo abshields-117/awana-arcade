@@ -1,15 +1,17 @@
 # COVENANT//TERMINAL leader and author guide
 
-## Leader access
+## Archived mission and leader access
 
-The landing page is an **activity gate, not a security boundary**. The access code is `AWANA` (case-insensitive after trimming). Click **ENTER AWANACADE** on the boot screen, or type `ACCESS AWANA` / `UNLOCK AWANA`, then enter the code in the leader panel. The five-click corner glyph still works. A wrong code never unlocks the arcade. Once authorized, the panel shows hints/answers, skips, resets, opens the arcade, and relocks. Completing all nine missions offers **UNLOCK NORMAL ARCADE** directly. The visible **START OVER** button requires confirmation, clears mission progress, hints and command history, and does not erase an existing arcade unlock.
+The normal Awanacade homepage is `index.html` (which opens `arcade.html`); installed PWAs start at `arcade.html`. This mission is retired from the homepage, not deleted. For a future event, open `terminal.html` directly on the player device; it remains offline-cached along with `js/terminal-missions.js` and the MoR support view. To run another takeover, explicitly change the root entry point and PWA start URL, update the offline cache version, and rerun the browser routes before publishing.
+
+The terminal page is an **activity gate, not a security boundary**. The access code is `AWANA` (case-insensitive after trimming). Click **ENTER AWANACADE** on the boot screen, or type `ACCESS AWANA` / `UNLOCK AWANA`, then enter the code in the leader panel. The five-click corner glyph still works. A wrong code never unlocks the arcade. Once authorized, the panel shows hints/answers, skips, resets, opens the arcade, and relocks. Completing all nine missions offers **UNLOCK NORMAL ARCADE** directly. The visible **START OVER** button requires confirmation, clears mission progress, hints and command history, and does not erase an existing arcade unlock.
 
 The code and answers are necessarily source-visible in a static offline app. They are not a password or secret, and no credentials are stored. Unlock and mission progress use `sessionStorage` only. If browser storage is denied, the terminal safely stays locked and keeps progress only in page memory.
 
 ## Two-screen setup
 
-1. On the player Chromebook or laptop, open `index.html` and leave the terminal at the fresh prompt. Do not refresh this player screen during a team run.
-2. On the projector device, open `games/retro_screensaver.html?mode=mor&v=3`, or use **MoR Support Display** under **Visual Displays & Room Support** in `arcade.html`.
+1. On the player Chromebook or laptop, open `terminal.html` and leave the terminal at the fresh prompt. Do not refresh this player screen during a team run.
+2. On the projector device, open `games/retro_screensaver.html?mode=mor&v=3` directly (the retired mission no longer appears on the public arcade homepage).
 3. Put the projector display in fullscreen. Its first three cards establish the outage story before general, spoiler-free tips. Each card holds for 12 seconds; Previous, Next, and Pause remain available. Pause and operating-system reduced motion freeze its animation and clocks.
 4. The leader panel also has **MoR Support Display**, which opens the support view in a separate window. The default `games/retro_screensaver.html?mode=retro&v=2` remains the original rotating retro screensaver.
 
@@ -21,7 +23,7 @@ A fresh session shows a short **SYSTEM DOWN** story and a working `>` prompt wit
 
 ## Mission architecture
 
-Reusable mission content lives in `js/terminal-missions.js`; terminal rendering and controls live in `index.html`. The module exports:
+Reusable mission content lives in `js/terminal-missions.js`; terminal rendering and controls live in `terminal.html`. The module exports:
 
 - `parseCommand(input)` — forgiving command case and outer whitespace, while retaining exact internal arguments.
 - `createMission()` — returns mission metadata and an ordered `puzzles` array.

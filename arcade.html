@@ -766,19 +766,6 @@
 
   </div>
 
-  <section class="container" id="visual-support" aria-labelledby="visual-support-title" style="border:2px solid #39ff14;border-radius:16px;background:#07140b">
-    <h2 id="visual-support-title" class="section-title">📺 VISUAL DISPLAYS &amp; ROOM SUPPORT</h2>
-    <p style="margin:20px 0;line-height:1.6">Leader-run projector tools — separate from playable arcade cabinet totals.</p>
-    <div class="arcade-grid">
-      <article class="game-card" style="border-color:#39ff14;box-shadow:0 0 24px rgba(57,255,20,.18)">
-        <div><div class="card-top"><span class="genre-badge badge-screen" style="color:#39ff14;border-color:#39ff14">TWO-SCREEN MISSION SUPPORT</span><span class="game-icon">⌨️</span></div>
-        <h3 class="game-name" style="color:#8dffa0">MoR SUPPORT DISPLAY</h3>
-        <p class="game-desc">Unattended black-and-green projector cards for the Covenant Terminal mission: general command help, error meanings, keyboard reminders, teamwork roles, and no puzzle solutions.</p></div>
-        <div><div class="controls-hint">Previous / Next &bull; Pause &bull; Fullscreen &bull; Reduced-motion safe</div><a class="btn-play" href="games/retro_screensaver.html?mode=mor&v=3" style="background:#39ff14;color:#031006">OPEN MoR SUPPORT DISPLAY</a></div>
-      </article>
-    </div>
-  </section>
-
   <section class="container" id="physical-games" aria-labelledby="physical-title" style="border:2px solid #ffd700;border-radius:16px;background:#151c30">
     <h2 id="physical-title" class="section-title">🏃 PHYSICAL GAMES</h2>
     <p style="margin:20px 0;line-height:1.6">Move together. Learn on the big screen. Adult-led rule variants with looping demos — separate from arcade games.</p>
@@ -791,25 +778,11 @@
       <article class="game-card"><h3 class="game-name">TEAM TREASURE WALK</h3><p class="game-desc">One shared goal • wide routes • no racing.</p><a class="btn-play" href="physical-games.html?v=12#treasure">SHOW RULES</a></article>
     </div>
   </section>
-  <section class="container" aria-labelledby="terminal-return-title">
-    <article class="game-card" style="max-width:520px;margin:auto;border-color:#39ff14">
-      <h2 id="terminal-return-title" class="game-name">COVENANT TERMINAL</h2>
-      <p class="game-desc">Return to the Flood Archive mission, or relock this browser session for the next team.</p>
-      <div style="display:flex;gap:12px;flex-wrap:wrap">
-        <a class="btn-play" href="index.html?terminal=1">OPEN TERMINAL</a>
-        <button class="btn-pill" type="button" onclick="relockTerminal()">RELOCK SESSION</button>
-      </div>
-    </article>
-  </section>
   <footer>
     Harlan Awana Club &bull; 3rd–5th Grade Youth Ministry &bull; PWA Offline Ready &bull; Zero External Dependencies
   </footer>
 
   <script>
-    function relockTerminal() {
-      try { sessionStorage.removeItem('covenant-terminal-unlocked'); } catch (_) {}
-      location.href = 'index.html?relocked=1';
-    }
     const cabinetLinks = [...document.querySelectorAll('#arcade-games .btn-play')];
     const uniqueTitles = new Set(cabinetLinks.map(a => a.getAttribute('href').split('?')[0]));
     const visuals = [...uniqueTitles].filter(path => path.includes('screensaver')).length;

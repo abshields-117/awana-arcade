@@ -13,7 +13,7 @@ function supportCards(html) {
 }
 
 test('boot displays the outage story and launcher waits for continuation', () => {
-  const html = read('index.html');
+  const html = read('terminal.html');
   const missionSource = read('js/terminal-missions.js');
   const bootBody = html.match(/function boot\(\)[\s\S]*?\nfunction openArcade/)[0];
   assert.match(bootBody, /addBootDiagnostic\(\)/);
@@ -70,15 +70,11 @@ test('MoR support mode has projector controls, timing, pause clocks, and reduced
   assert.match(html, /@media\s*\(max-width:\s*600px\)/);
 });
 
-test('hub exposes support display outside cabinet count and offline cache stays canonical', () => {
+test('retired support display stays archived and offline without hub promotion', () => {
   const arcade = read('arcade.html');
-  const cabinet = arcade.match(/<div class="arcade-grid" id="arcade-games">([\s\S]*?)<\/div>\s*<\/div>\s*<\/div>/)?.[1] || '';
-  assert.doesNotMatch(cabinet, /mode=mor/);
-  assert.match(arcade, /id="visual-support"/);
-  assert.match(arcade, /games\/retro_screensaver\.html\?mode=mor&v=3/);
-  assert.match(arcade, /MoR Support Display/i);
+  assert.doesNotMatch(arcade, /MoR Support Display|mode=mor/i);
   const sw = read('sw.js');
-  assert.match(sw, /awanacade-v27/);
+  assert.match(sw, /awanacade-v28/);
   assert.equal((sw.match(/'\.\/games\/retro_screensaver\.html'/g) || []).length, 1);
   assert.match(sw, /ignoreSearch:\s*true/);
   const workflow = read('.github/workflows/game-tests.yml');
