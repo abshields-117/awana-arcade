@@ -343,24 +343,24 @@
     .section-header { flex-wrap: wrap; gap: 16px; }
     .section-title { line-height: 1.5; }
     @media (max-width: 500px) { header {position:relative;} .featured-hero {padding:24px 16px;} .btn-launch-hero {padding:14px;font-size:12px;} }
-    /* Single-line cabinet directory, retaining the neon arcade aesthetic. */
-    #arcade-games.arcade-grid { grid-template-columns: 1fr; gap: 10px; }
-    #arcade-games .game-card {display:grid; grid-template-columns:minmax(170px,1.1fr) minmax(200px,2.5fr) minmax(110px,1fr) auto; align-items:center; gap:8px 18px; padding:12px 18px; min-width:0; transition:background .2s,border-color .2s;}
-    #arcade-games .game-card:hover {transform:none; background:#1c3047;}
-    #arcade-games .game-card > div {display:contents;}
-    #arcade-games .game-card > .card-top {display:none;}
-    #arcade-games .card-top, #arcade-games .card-tags, #arcade-games .game-scripture, #arcade-games .game-icon {display:none;}
-    #arcade-games .game-name {grid-column:1; margin:0; font-size:12px; overflow-wrap:anywhere;}
-    #arcade-games .game-desc {grid-column:2; margin:0; color:#d2dceb; font-size:14px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
-    #arcade-games .controls-hint {grid-column:3; margin:0; padding:4px 8px; background:transparent; color:#c5e8ee; line-height:1.4;}
-    #arcade-games .btn-play {grid-column:4; font-size:10px; padding:12px; min-width:120px; box-shadow:none;}
+    /* Neon cabinet blocks: visual browsing plus the searchable directory. */
+    #arcade-games.arcade-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 20px; align-items: stretch; }
+    #arcade-games .game-card { min-width:0; padding:22px; }
     #arcade-games .game-card[hidden] {display:none;}
+    #arcade-games .card-top { min-height:54px; align-items:center; }
+    #arcade-games .game-icon {display:inline-grid; place-items:center; width:64px; height:64px; flex:0 0 64px; border:1px solid currentColor; border-radius:14px; background:rgba(0,240,255,.08); font-size:38px; line-height:1; text-shadow:0 0 18px currentColor; box-shadow:inset 0 0 18px rgba(0,240,255,.08),0 0 16px rgba(0,240,255,.14);}
+    #arcade-games .genre-badge { max-width:calc(100% - 72px); line-height:1.35; }
+    #arcade-games .game-name {overflow-wrap:anywhere;}
+    #arcade-games .game-desc {color:#d2dceb; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; flex-grow:0;}
+    #arcade-games .card-tags {display:none;}
+    #arcade-games .controls-hint {margin-top:auto; line-height:1.4;}
+    #arcade-games .btn-play {display:block; min-height:44px; align-content:center;}
     .catalog-tools {display:flex; gap:12px; margin:0 0 10px; flex-wrap:wrap;}
     .catalog-tools input,.catalog-tools select {background:#101b2d;color:#fff;border:1px solid var(--cyan);border-radius:8px;padding:12px;font:14px monospace;min-height:44px;}
     .catalog-tools input {flex:1; min-width:170px;}
     .catalog-tools select {max-width:100%;}
     .catalog-note,#search-results {color:#c7d8e6;font-size:13px;line-height:1.5;margin:8px 0 14px;}
-    @media(max-width:760px){.featured-hero{display:none;} #arcade-games .game-card {grid-template-columns:minmax(0,1fr) auto; gap:6px 12px;} #arcade-games .game-name{grid-column:1;} #arcade-games .game-desc {grid-column:1;grid-row:2;} #arcade-games .controls-hint {grid-column:1;grid-row:3;} #arcade-games .btn-play{grid-column:2;grid-row:1/4;min-width:96px;max-width:124px;align-self:center;overflow-wrap:anywhere;} .container{padding:20px 12px;} .featured-hero{margin-bottom:20px;} }
+    @media(max-width:760px){.featured-hero{display:none;} .container{padding:20px 12px;} #arcade-games.arcade-grid{gap:16px;} #arcade-games .game-card{padding:18px;} }
     /* Footer */
     footer {
       text-align: center;
@@ -433,7 +433,7 @@
         <div>
           <div class="card-top">
             <span class="genre-badge" style="background: linear-gradient(90deg, #7e22ce, #a855f7); color: #fff; font-weight: 900;">NEW! RHYTHM RUNNER ⚡</span>
-            <span class="game-icon">🟪</span>
+            <span class="game-icon">🏃</span>
           </div>
           <h3 class="game-name" style="color: #c084fc;">FAITH DASH: THE NARROW PATH</h3>
           <div class="game-scripture">Matthew 7:14 &bull; Leaps of Faith Across the Void</div>
@@ -511,6 +511,7 @@
       </div>
 
       <div class="game-card" data-category="bible">
+        <div class="card-top"><span class="genre-badge badge-defense">GARDEN DEFENSE</span><span class="game-icon" aria-hidden="true">🌳</span></div>
         <h3 class="game-name">EDEN SENTINEL</h3>
         <div class="game-scripture">Genesis 2:15 • Genesis 3:15</div>
         <p class="game-desc">Protect the Tree of Life. Aim Seeds of Truth and unleash the River of Life Nova in this top-down garden defense.</p>
@@ -786,11 +787,11 @@
         </div>
       </div>
 
-      <div class="game-card" data-category="classics"><div class="card-top"><span class="genre-badge badge-explore">CLASSICS · NO SCRIPTURE THEME</span></div><h3 class="game-name">BREAKOUT · LEVELS & POWER-UPS</h3><p class="game-desc">Bounce the ball through brick formations, collect power-ups, and clear levels. No Scripture theme.</p><div class="controls-hint">Keyboard · Mouse · Touch</div><a href="games/breakout.html?v=1" class="btn-play" onclick="playLaunchSound()">▶ PLAY GAME</a></div>
-      <div class="game-card" data-category="classics"><div class="card-top"><span class="genre-badge badge-explore">CLASSICS · NO SCRIPTURE THEME</span></div><h3 class="game-name">NEON PONG</h3><p class="game-desc">Move your paddle to rally against the computer; race to seven points. No Scripture theme.</p><div class="controls-hint">Mouse · Touch</div><a href="games/pong.html?v=1" class="btn-play" onclick="playLaunchSound()">▶ PLAY GAME</a></div>
-      <div class="game-card" data-category="space"><div class="card-top"><span class="genre-badge badge-explore">SPACE · NO SCRIPTURE THEME</span></div><h3 class="game-name">ASCII LUNAR LANDER</h3><p class="game-desc">Thrust and rotate to land gently on the pad without running out of fuel. No Scripture theme.</p><div class="controls-hint">Keyboard · Touch</div><a href="games/lunarlander.html?v=1" class="btn-play" onclick="playLaunchSound()">▶ PLAY GAME</a></div>
-      <div class="game-card" data-category="space"><div class="card-top"><span class="genre-badge badge-explore">SPACE · NO SCRIPTURE THEME</span></div><h3 class="game-name">NEON VECTOR ASTEROIDS</h3><p class="game-desc">Rotate, thrust, and blast drifting asteroids in a neon space arena. No Scripture theme.</p><div class="controls-hint">Keyboard · Mouse</div><a href="games/neon-vector-asteroids.html?v=1" class="btn-play" onclick="playLaunchSound()">▶ PLAY GAME</a></div>
-      <div class="game-card" data-category="space"><div class="card-top"><span class="genre-badge badge-explore">SPACE · NO SCRIPTURE THEME</span></div><h3 class="game-name">ORBITAL GOLF</h3><p class="game-desc">Pull back and release to curve a probe through gravity wells into the portal. No Scripture theme.</p><div class="controls-hint">Mouse · Touch · Keyboard</div><a href="games/orbital_golf.html?v=1" class="btn-play" onclick="playLaunchSound()">▶ PLAY GAME</a></div>
+      <div class="game-card" data-category="classics"><div class="card-top"><span class="genre-badge badge-explore">CLASSICS · NO SCRIPTURE THEME</span><span class="game-icon" aria-hidden="true">🧱</span></div><h3 class="game-name">BREAKOUT · LEVELS & POWER-UPS</h3><p class="game-desc">Bounce the ball through brick formations, collect power-ups, and clear levels. No Scripture theme.</p><div class="controls-hint">Keyboard · Mouse · Touch</div><a href="games/breakout.html?v=1" class="btn-play" onclick="playLaunchSound()">▶ PLAY GAME</a></div>
+      <div class="game-card" data-category="classics"><div class="card-top"><span class="genre-badge badge-explore">CLASSICS · NO SCRIPTURE THEME</span><span class="game-icon" aria-hidden="true">🏓</span></div><h3 class="game-name">NEON PONG</h3><p class="game-desc">Move your paddle to rally against the computer; race to seven points. No Scripture theme.</p><div class="controls-hint">Mouse · Touch</div><a href="games/pong.html?v=1" class="btn-play" onclick="playLaunchSound()">▶ PLAY GAME</a></div>
+      <div class="game-card" data-category="space"><div class="card-top"><span class="genre-badge badge-explore">SPACE · NO SCRIPTURE THEME</span><span class="game-icon" aria-hidden="true">🌙</span></div><h3 class="game-name">ASCII LUNAR LANDER</h3><p class="game-desc">Thrust and rotate to land gently on the pad without running out of fuel. No Scripture theme.</p><div class="controls-hint">Keyboard · Touch</div><a href="games/lunarlander.html?v=1" class="btn-play" onclick="playLaunchSound()">▶ PLAY GAME</a></div>
+      <div class="game-card" data-category="space"><div class="card-top"><span class="genre-badge badge-explore">SPACE · NO SCRIPTURE THEME</span><span class="game-icon" aria-hidden="true">☄️</span></div><h3 class="game-name">NEON VECTOR ASTEROIDS</h3><p class="game-desc">Rotate, thrust, and blast drifting asteroids in a neon space arena. No Scripture theme.</p><div class="controls-hint">Keyboard · Mouse</div><a href="games/neon-vector-asteroids.html?v=1" class="btn-play" onclick="playLaunchSound()">▶ PLAY GAME</a></div>
+      <div class="game-card" data-category="space"><div class="card-top"><span class="genre-badge badge-explore">SPACE · NO SCRIPTURE THEME</span><span class="game-icon" aria-hidden="true">🪐</span></div><h3 class="game-name">ORBITAL GOLF</h3><p class="game-desc">Pull back and release to curve a probe through gravity wells into the portal. No Scripture theme.</p><div class="controls-hint">Mouse · Touch · Keyboard</div><a href="games/orbital_golf.html?v=1" class="btn-play" onclick="playLaunchSound()">▶ PLAY GAME</a></div>
     </div>
 
   </div>
