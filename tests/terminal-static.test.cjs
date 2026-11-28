@@ -50,7 +50,7 @@ test('manifest starts at restored arcade and service worker preserves archived m
   const manifest=JSON.parse(read('manifest.json'));
   assert.equal(manifest.start_url,'./arcade.html');
   const sw=read('sw.js');
-  assert.match(sw,/awanacade-v28/);
+  assert.match(sw,/awanacade-v29/);
   for(const asset of ['./index.html','./arcade.html','./terminal.html','./js/terminal-missions.js']) assert.ok(sw.includes(`'${asset}'`),asset);
   assert.match(sw,/ignoreSearch:\s*true/);
 });

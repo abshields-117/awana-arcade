@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Retro ASCII Lunar Lander</title>
+<style>
+    body {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+        background-color: #000;
+        color: #51ff67;
+        font-family: 'Courier New', Courier, monospace;
+        overflow: hidden;
+    }
+    canvas {
+        border: 2px solid #51ff67;
+    }
+    #hud {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        z-index: 2;
+        font-size: 20px;
+    }
+    #restart-btn {
+        position: absolute;
+        bottom: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        background-color: #333;
+        color: #fff;
+        border: none;
+        padding: 10px 20px;
+        font-size: 16px;
+        cursor: pointer;
+    }
+canvas{box-sizing:border-box;width:min(100vw,1400px);height:auto;max-height:calc(100dvh - 70px);object-fit:contain} body{overflow-x:hidden} </style>
+<script>/* A restricted file:// origin may reject storage; keep scores in memory. */
+(function(){const memory={};try{const store=window.localStorage;store.setItem('__awana_probe','1');store.removeItem('__awana_probe');}catch(e){try{Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>Object.prototype.hasOwnProperty.call(memory,k)?memory[k]:null,setItem:(k,v)=>{memory[k]=String(v)},removeItem:k=>{delete memory[k]},clear:()=>{for(const k in memory)delete memory[k]}}})}catch(ignored){/* Game-specific score handlers still catch storage errors. */}}})();
+</script>
+</head>
+<body>
+<a class="arcade-back" href="../arcade.html">⬅ ARCADE MENU</a>
+<style>.arcade-back{position:fixed;top:8px;left:8px;z-index:100000;background:#0b1220;color:#fff;border:2px solid #00f0ff;border-radius:6px;padding:9px 12px;font:700 12px monospace;text-decoration:none;box-shadow:0 0 12px #00f0ff} .arcade-back:focus-visible{outline:3px solid #ffd700;outline-offset:3px}</style>
+<div id="hud">
+    Level: <span id="level">1</span><br>
+    Altitude: <span id="altitude">0</span><br>
+    Vertical Speed: <span id="vSpeed">0</span><br>
+    Horizontal Speed: <span id="hSpeed">0</span><br>
+    Fuel: <span id="fuel">1500</span>
+</div>
+<canvas id="gameCanvas"></canvas>
+<button id="restart-btn" onclick="location.reload();">Restart Game</button>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = 1400;
+canvas.height = 600;
+
+const cellSize = 10;
+const gravity = 0.05;
+const mainThrustPower = -0.4;
+const rotThrustPower = 0.07;
+const mainFuelBurnRate = 2;
+const rotFuelBurnRate = 1;
+const SAFE_LAND_SPEED = 2.0;
+const SAFE_LAND_ANGLE = Math.PI / 6;
+
+let gameInterval = null;
+let gameOver = false;
+let level = 1;
+let score = 0;
+
+// --- Stars (static, generated once) ---
+let stars = [];
+(function generateStars() {
+    for (let i = 0; i < 130; i++) {
+        stars.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height * 0.8,
+            size: Math.random() < 0.85 ? 1 : 2,
+            shade: 120 + Math.floor(Math.random() * 135),
+        });
+    }
+})();
+
+// --- Lander ---
+let lander = {
+    x: canvas.width / 2,
+    y: cellSize * 4,
+    width: cellSize * 4,
+    height: cellSize * 3,
+    angle: 0, // 0 = upright (pointing up)
+    vSpeed: 0, // positive = moving down
+    hSpeed: 0, // positive = moving right
+    fuel: 1500,
+    thrustingMain: false,
+    thrustingLeft: false,
+    thrustingRight: false,
+};
+
+// --- Terrain ---
+let terrain = [];
+const numSegments = canvas.width / cellSize;
+let padStart = 0;
+let padWidth = 0;
+let surfaceCells = []; // per-cell grayscale shades + crater detail for the lunar look
+
+function generateTerrain() {
+    // Keep terrain in the lower half of the screen so the lander has room to fly
+    const minY = canvas.height * 0.5;
+    const maxY = canvas.height - cellSize * 2;
+
+    // Larger pads on higher levels so flat landing stays fair
+    padWidth = 8 + (level - 1) * 2;
+    const padMin = Math.floor(numSegments * 0.12);
+    const padMax = Math.floor(numSegments * 0.88) - padWidth;
+    padStart = Math.floor(Math.random() * (padMax - padMin + 1)) + padMin;
+
+    // Build a noisy height line, then flatten it over the pad region
+    const base = [];
+    let currentHeight = canvas.height * 0.75;
+    for (let i = 0; i <= numSegments; i++) {
+        const change = (Math.random() - 0.5) * cellSize * 2.5;
+        currentHeight += change;
+        if (currentHeight < minY) currentHeight = minY;
+        if (currentHeight > maxY) currentHeight = maxY;
+        base.push(currentHeight);
+    }
+
+    // Flatten the pad: blend edge cells so it reads as a flat surface
+    const padEnd = padStart + padWidth;
+    const padY = Math.round((base[padStart] + base[padEnd]) / 2 / 2) * 2;
+    for (let i = 0; i <= numSegments; i++) {
+        if (i >= padStart && i <= padEnd) {
+            base[i] = padY;
+        } else if (i === padStart - 1 || i === padEnd + 1) {
+            base[i] = (base[i] + padY) / 2;
+        }
+    }
+    terrain = base;
+
+    // Grayscale surface texture: base gray with darker patches (maria) and craters
+    surfaceCells = [];
+    for (let i = 0; i <= numSegments; i++) {
+        let shade = 95 + Math.floor(Math.random() * 35); // 95-129 gray
+        // Large dark patches (maria)
+        if (i > 2 && i < numSegments - 2) {
+            const region = Math.sin(i * 0.18 + Math.random() * 0.5) * Math.sin(i * 0.05);
+            if (region > 0.45) shade -= 40;
+        }
+        // Craters
+        const craterChance = (i >= padStart && i <= padEnd) ? 0.03 : 0.14;
+        if (Math.random() < craterChance) shade -= 50;
+        shade = Math.max(40, Math.min(145, shade));
+        surfaceCells.push(shade);
+    }
+}
+
+generateTerrain();
+
+function drawBackground() {
+    // Space
+    const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    grad.addColorStop(0, '#000005');
+    grad.addColorStop(1, '#06060c');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    for (const s of stars) {
+        ctx.fillStyle = `rgb(${s.shade},${s.shade},${s.shade})`;
+        ctx.fillRect(s.x, s.y, s.size, s.size);
+    }
+}
+
+function drawTerrain() {
+    ctx.save();
+    // Grayscale surface: per-cell shades so it looks like moon dust with dark patches
+    for (let i = 0; i < numSegments; i++) {
+        const x1 = i * cellSize;
+        const x2 = (i + 1) * cellSize;
+        const shade = surfaceCells[i];
+        const isPad = (i >= padStart && i < padStart + padWidth);
+        ctx.fillStyle = isPad ? '#6b6b6b' : `rgb(${shade},${shade},${shade})`;
+        ctx.beginPath();
+        ctx.moveTo(x1, canvas.height);
+        ctx.lineTo(x1, terrain[i]);
+        ctx.lineTo(x2, terrain[i + 1]);
+        ctx.lineTo(x2, canvas.height);
+        ctx.closePath();
+        ctx.fill();
+    }
+    // Ridgeline
+    ctx.strokeStyle = '#8a8a8a';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, terrain[0]);
+    for (let i = 1; i <= numSegments; i++) {
+        ctx.lineTo(i * cellSize, terrain[i]);
+    }
+    ctx.stroke();
+
+    // Landing pad: bright flat surface + beacon lights
+    const padX = padStart * cellSize;
+    const padY = terrain[padStart];
+    ctx.fillStyle = '#8f8f8f';
+    ctx.fillRect(padX, padY - 2, (padWidth + 1) * cellSize, 4);
+    ctx.strokeStyle = '#ffd24a';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(padX, padY - 2, (padWidth + 1) * cellSize, 4);
+    for (const bx of [padX + 4, padX + (padWidth + 1) * cellSize - 4]) {
+        ctx.fillStyle = '#ffd24a';
+        ctx.fillRect(bx - 1, padY - 14, 2, 12);
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(bx, padY - 15, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.restore();
+}
+
+// --- Alien ships (appear from level 2 on) ---
+const SHIP_COLORS = ['#c060ff', '#5fdfff', '#ff60a0'];
+let ships = [];
+
+function spawnShips() {
+    ships = [];
+    if (level < 2) return;
+    const count = Math.min(1 + Math.floor((level - 2) / 2), 5);
+    for (let i = 0; i < count; i++) {
+        const dir = Math.random() < 0.5 ? 1 : -1;
+        const speed = 1.5 + Math.random() * (1.5 + level * 0.4);
+        ships.push({
+            x: dir > 0 ? -80 : canvas.width + 80,
+            y: 60 + Math.random() * (canvas.height * 0.45),
+            dir,
+            speed,
+            wobble: Math.random() * Math.PI * 2,
+            color: SHIP_COLORS[Math.floor(Math.random() * SHIP_COLORS.length)],
+        });
+    }
+}
+
+function updateShips() {
+    for (const s of ships) {
+        s.x += s.dir * s.speed;
+        s.wobble += 0.05;
+    }
+    ships = ships.filter(s => s.x > -120 && s.x < canvas.width + 120);
+}
+
+function drawShips() {
+    for (const s of ships) {
+        const bob = Math.sin(s.wobble) * 3;
+        const y = s.y + bob;
+        ctx.save();
+        ctx.strokeStyle = s.color;
+        ctx.fillStyle = s.color;
+        ctx.lineWidth = 2;
+        // Saucer body
+        ctx.beginPath();
+        ctx.ellipse(s.x, y, 14, 5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        // Dome
+        ctx.beginPath();
+        ctx.arc(s.x, y - 3, 6, Math.PI, 0);
+        ctx.stroke();
+        // Lights
+        ctx.fillStyle = '#ffffff';
+        for (const lx of [-8, 0, 8]) {
+            ctx.fillRect(s.x + lx - 1, y + 1, 2, 2);
+        }
+        // Engine glow trailing behind the direction of travel
+        ctx.fillStyle = s.color;
+        ctx.globalAlpha = 0.4 + 0.3 * Math.sin(s.wobble * 2);
+        ctx.fillRect(s.x - s.dir * 20, y - 1, 8, 2);
+        ctx.restore();
+    }
+}
+
+function shipCollides() {
+    const halfW = 12;
+    const halfH = 5;
+    for (const s of ships) {
+        const bob = Math.sin(s.wobble) * 3;
+        if (
+            Math.abs(lander.x - s.x) < halfW + 8 &&
+            Math.abs(lander.y - (s.y + bob)) < halfH + 8
+        ) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function drawLander() {
+    ctx.save();
+    ctx.translate(lander.x, lander.y);
+    ctx.rotate(lander.angle);
+
+    // Draw the lander body (upright when angle === 0)
+    const landerPath = new Path2D(
+        `M ${-cellSize} 0 ` +
+        `L 0 ${-cellSize * 2} ` +
+        `L ${cellSize} 0 ` +
+        `L ${cellSize / 2} ${cellSize * 1.5} ` +
+        `L ${-cellSize / 2} ${cellSize * 1.5} Z`
+    );
+
+    // Landing legs
+    const legsPath = new Path2D(
+        `M ${-cellSize / 2} ${cellSize * 1.5} L ${-cellSize * 1.5} ${cellSize * 2.2} ` +
+        `M ${cellSize / 2} ${cellSize * 1.5} L ${cellSize * 1.5} ${cellSize * 2.2}`
+    );
+
+    ctx.strokeStyle = '#ffff00';
+    ctx.lineWidth = 2;
+    ctx.stroke(landerPath);
+    ctx.stroke(legsPath);
+
+    // Draw thruster flames if fuel remains
+    if (lander.fuel > 0) {
+        ctx.strokeStyle = '#ff4500';
+        ctx.lineWidth = 2;
+
+        if (lander.thrustingMain) {
+            const flameLength = cellSize * (2.5 + Math.random() * 1.5);
+            const mainFlame = new Path2D(
+                `M ${-cellSize * 0.3} ${cellSize * 1.5} ` +
+                `L 0 ${cellSize * 1.5 + flameLength} ` +
+                `L ${cellSize * 0.3} ${cellSize * 1.5}`
+            );
+            ctx.stroke(mainFlame);
+        }
+
+        if (lander.thrustingLeft) {
+            // Rotating left (counter-clockwise): right RCS thruster fires
+            const leftRotFlame = new Path2D(
+                `M ${cellSize} 0 L ${cellSize * 2.2} ${-cellSize * 0.3} ` +
+                `M ${cellSize} 0 L ${cellSize * 2.2} ${cellSize * 0.3}`
+            );
+            ctx.stroke(leftRotFlame);
+        }
+
+        if (lander.thrustingRight) {
+            // Rotating right (clockwise): left RCS thruster fires
+            const rightRotFlame = new Path2D(
+                `M ${-cellSize} 0 L ${-cellSize * 2.2} ${-cellSize * 0.3} ` +
+                `M ${-cellSize} 0 L ${-cellSize * 2.2} ${cellSize * 0.3}`
+            );
+            ctx.stroke(rightRotFlame);
+        }
+    }
+
+    ctx.restore();
+}
+
+function updateHUD() {
+    const xIndex = Math.max(0, Math.min(numSegments - 1, Math.floor(lander.x / cellSize)));
+    const altitude = Math.max(0, Math.round(terrain[xIndex] - (lander.y + lander.height / 2)));
+    document.getElementById('altitude').textContent = altitude;
+    document.getElementById('vSpeed').textContent = (-lander.vSpeed).toFixed(1);
+    document.getElementById('hSpeed').textContent = lander.hSpeed.toFixed(1);
+    document.getElementById('fuel').textContent = Math.max(0, lander.fuel);
+    document.getElementById('level').textContent = level;
+}
+
+function updateLander() {
+    if (lander.fuel > 0) {
+        if (lander.thrustingMain) {
+            lander.vSpeed += mainThrustPower * Math.cos(lander.angle);
+            lander.hSpeed += -mainThrustPower * Math.sin(lander.angle);
+            lander.fuel = Math.max(0, lander.fuel - mainFuelBurnRate);
+        }
+        if (lander.thrustingLeft) {
+            lander.angle -= rotThrustPower;
+            lander.fuel = Math.max(0, lander.fuel - rotFuelBurnRate);
+        }
+        if (lander.thrustingRight) {
+            lander.angle += rotThrustPower;
+            lander.fuel = Math.max(0, lander.fuel - rotFuelBurnRate);
+        }
+    }
+
+    lander.vSpeed += gravity;
+    lander.x += lander.hSpeed;
+    lander.y += lander.vSpeed;
+
+    // Alien ship collision
+    if (shipCollides()) {
+        gameEnd(false, 'ship');
+        return;
+    }
+
+    // Check for collision with terrain or bounds
+    const xIndex = Math.floor(lander.x / cellSize);
+    if (xIndex >= 0 && xIndex < numSegments) {
+        const terrainHeight = terrain[xIndex];
+        if (lander.y + lander.height / 2 >= terrainHeight) {
+            lander.y = terrainHeight - lander.height / 2;
+            gameEnd(false, 'terrain');
+        }
+    } else {
+        // Flew off the map horizontally
+        gameEnd(true);
+    }
+}
+
+function onGroundOnPad() {
+    const xIndex = Math.max(0, Math.min(numSegments - 1, Math.round(lander.x / cellSize)));
+    return xIndex >= padStart && xIndex <= padStart + padWidth;
+}
+
+function showBanner(lines, color) {
+    ctx.save();
+    ctx.font = 'bold 34px "Courier New", Courier, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = color;
+    const startY = canvas.height / 2 - (lines.length - 1) * 24;
+    lines.forEach((line, i) => {
+        ctx.fillText(line, canvas.width / 2, startY + i * 48);
+    });
+    ctx.restore();
+}
+
+function gameEnd(outOfBounds, cause) {
+    gameOver = true;
+    if (gameInterval !== null) {
+        clearInterval(gameInterval);
+        gameInterval = null;
+    }
+
+    const landSpeed = Math.sqrt(lander.vSpeed * lander.vSpeed + lander.hSpeed * lander.hSpeed);
+    // Normalize angle to [-PI, PI]
+    const normalizedAngle = Math.atan2(Math.sin(lander.angle), Math.cos(lander.angle));
+    const gentleEnough = landSpeed < SAFE_LAND_SPEED && Math.abs(normalizedAngle) < SAFE_LAND_ANGLE;
+
+    if (!outOfBounds && cause === 'terrain' && gentleEnough && onGroundOnPad()) {
+        // Success: flat, gentle landing on the pad
+        score += 100 * level;
+        level += 1;
+        drawBackground();
+        drawTerrain();
+        drawLander();
+        showBanner(
+            ['You landed on the flat pad!', `Level ${level - 1} complete  +${(level - 1) * 100}`, 'Next level: more terrain, more aliens...'],
+            '#00ff00'
+        );
+        startNextLevel();
+    } else if (!outOfBounds && cause === 'terrain' && gentleEnough) {
+        // Soft landing but not on the pad
+        explodeLander(['Soft landing, but you missed the pad.']);
+    } else if (cause === 'ship') {
+        explodeLander(['Shot down by an alien ship!']);
+    } else {
+        explodeLander(['CRASH!']);
+    }
+}
+
+function startNextLevel() {
+    setTimeout(() => {
+        generateTerrain();
+        spawnShips();
+        lander.x = canvas.width / 2;
+        lander.y = cellSize * 4;
+        lander.angle = 0;
+        lander.vSpeed = 0;
+        lander.hSpeed = 0;
+        lander.fuel = Math.min(1500, 900 + level * 150);
+        lander.thrustingMain = lander.thrustingLeft = lander.thrustingRight = false;
+        gameOver = false;
+        updateHUD();
+        if (gameInterval === null) {
+            gameInterval = setInterval(gameLoop, 16);
+        }
+    }, 4000);
+}
+
+function explodeLander(titleLines) {
+    // Explosion particles (screen-space)
+    const cx = lander.x;
+    const cy = lander.y;
+    const colors = ['#ff4500', '#ff8800', '#ffcc00', '#ffffff', '#ff0000'];
+    const particles = [];
+    for (let i = 0; i < 120; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1 + Math.random() * 8;
+        particles.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            size: 1.5 + Math.random() * 4,
+            life: 1,
+            decay: 0.01 + Math.random() * 0.02,
+            color: colors[Math.floor(Math.random() * colors.length)],
+        });
+    }
+
+    let shockRadius = 0;
+    const shockMax = cellSize * 14;
+    let flashAlpha = 1;
+    let frame = 0;
+    const maxFrames = 150;
+
+    function animate() {
+        frame++;
+
+        drawBackground();
+        drawTerrain();
+
+        // Expanding shockwave ring
+        if (shockRadius < shockMax) {
+            shockRadius += (shockMax - shockRadius) * 0.12;
+            const alpha = Math.max(0, 1 - shockRadius / shockMax);
+            ctx.save();
+            ctx.strokeStyle = `rgba(255, 140, 0, ${alpha})`;
+            ctx.lineWidth = 3 + (1 - alpha) * 4;
+            ctx.beginPath();
+            ctx.arc(cx, cy, shockRadius, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // White flash at the center (fades quickly)
+        if (flashAlpha > 0.01) {
+            const r = cellSize * 2 * (1.4 - flashAlpha);
+            const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+            grad.addColorStop(0, `rgba(255, 255, 255, ${flashAlpha})`);
+            grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            ctx.save();
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            flashAlpha *= 0.88;
+        }
+
+        // Particles
+        for (const p of particles) {
+            if (p.life <= 0) continue;
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.06;
+            p.vx *= 0.99;
+            p.life -= p.decay;
+            if (p.life < 0) p.life = 0;
+
+            // Debris bounces off terrain
+            const px = Math.max(0, Math.min(numSegments - 1, Math.floor(p.x / cellSize)));
+            if (p.y >= terrain[px] - p.size / 2) {
+                p.y = terrain[px] - p.size / 2;
+                p.vy *= -0.45;
+                p.vx *= 0.6;
+                p.life -= 0.05;
+            }
+
+            ctx.save();
+            ctx.globalAlpha = p.life;
+            ctx.fillStyle = p.color;
+            ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+            ctx.restore();
+        }
+
+        // Result text (fades in)
+        const textAlpha = Math.min(1, Math.max(0, (frame - 30) / 30));
+        if (textAlpha > 0) {
+            ctx.save();
+            ctx.globalAlpha = textAlpha;
+            ctx.font = 'bold 32px "Courier New", Courier, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#ff0000';
+            titleLines.forEach((line, i) => {
+                ctx.fillText(line, canvas.width / 2, canvas.height / 2 - 16 + i * 40);
+            });
+            ctx.restore();
+        }
+
+        if (frame < maxFrames) {
+            requestAnimationFrame(animate);
+        } else {
+            // Final static frame
+            ctx.save();
+            ctx.font = 'bold 32px "Courier New", Courier, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#ff0000';
+            titleLines.forEach((line, i) => {
+                ctx.fillText(line, canvas.width / 2, canvas.height / 2 - 16 + i * 40);
+            });
+            ctx.restore();
+        }
+    }
+
+    animate();
+}
+
+function handleKeyboard(event) {
+    if (event.type === 'keydown') {
+        switch (event.key.toLowerCase()) {
+            case 'w':
+            case 'arrowup':
+                lander.thrustingMain = true;
+                break;
+            case 'a':
+            case 'arrowleft':
+                lander.thrustingLeft = true;
+                break;
+            case 'd':
+            case 'arrowright':
+                lander.thrustingRight = true;
+                break;
+        }
+    } else if (event.type === 'keyup') {
+        switch (event.key.toLowerCase()) {
+            case 'w':
+            case 'arrowup':
+                lander.thrustingMain = false;
+                break;
+            case 'a':
+            case 'arrowleft':
+                lander.thrustingLeft = false;
+                break;
+            case 'd':
+            case 'arrowright':
+                lander.thrustingRight = false;
+                break;
+        }
+    }
+}
+
+function gameLoop() {
+    if (gameOver) return;
+
+    drawBackground();
+    updateShips();
+    drawShips();
+    drawTerrain();
+    updateLander();
+    if (gameOver) return;
+    updateHUD();
+    drawLander();
+}
+
+document.addEventListener('keydown', handleKeyboard);
+document.addEventListener('keyup', handleKeyboard);
+
+spawnShips();
+gameInterval = setInterval(gameLoop, 16); // ~60fps
+gameLoop();
+</script>
+<nav class="touch-lander" aria-label="Lander touch controls"><button data-key="ArrowLeft">↶ ROTATE</button><button data-key="ArrowUp">▲ THRUST</button><button data-key="ArrowRight">ROTATE ↷</button></nav><style>.touch-lander{position:fixed;z-index:40;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:8px}.touch-lander button{background:#111;color:#fff;border:2px solid #0f0;border-radius:6px;padding:12px 8px;touch-action:none;font:700 12px monospace}@media(min-width:900px){.touch-lander{display:none}}</style><script>document.querySelectorAll(".touch-lander button").forEach(b=>{for(const [event,type] of [["pointerdown","keydown"],["pointerup","keyup"],["pointercancel","keyup"],["pointerleave","keyup"]])b.addEventListener(event,e=>{e.preventDefault();document.dispatchEvent(new KeyboardEvent(type,{key:b.dataset.key,bubbles:true}))})})</script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 // Awana Retro Arcade — Offline Service Worker
-const CACHE_NAME = 'awanacade-v28';
+const CACHE_NAME = 'awanacade-v29';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -34,7 +34,12 @@ const ASSETS_TO_CACHE = [
   './games/noah_bbq_smoker.jpg',
   './games/noah_unicorns_far_side.jpg',
   './games/noah_elephant_extinct.jpg',
-  './games/super_tetra_16.html'
+  './games/super_tetra_16.html',
+  './games/breakout.html',
+  './games/lunarlander.html',
+  './games/neon-vector-asteroids.html',
+  './games/orbital_golf.html',
+  './games/pong.html'
 ];
 
 self.addEventListener('install', (e) => {

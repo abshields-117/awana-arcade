@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ORBITAL GOLF — Zero-G Slingshot Gravity Golf</title>
+<style>
+  :root {
+    --neon-cyan: #35f0ff;
+    --neon-magenta: #ff36c8;
+    --neon-amber: #ffc14a;
+    --bg-deep: #04060f;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: radial-gradient(circle at 50% 30%, #0a1230 0%, var(--bg-deep) 70%);
+    color: #cfe9ff;
+    font-family: 'Courier New', ui-monospace, monospace;
+    overflow: hidden;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  #wrap {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  #stage {
+    position: relative;
+    box-shadow: 0 0 60px rgba(53,240,255,0.12), inset 0 0 80px rgba(0,0,0,0.6);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    background: transparent;
+    touch-action: none;
+    cursor: crosshair;
+  }
+  /* ---------- HUD ---------- */
+  #hud {
+    position: absolute;
+    top: 12px;
+    left: 14px;
+    z-index: 5;
+    pointer-events: none;
+    text-shadow: 0 0 8px rgba(53,240,255,0.6);
+    line-height: 1.5;
+    font-size: 15px;
+    letter-spacing: 0.5px;
+  }
+  #hud .title {
+    font-size: 20px;
+    font-weight: bold;
+    color: var(--neon-cyan);
+    letter-spacing: 3px;
+  }
+  #hud .hole { color: #eafcff; font-size: 16px; }
+  #hud .meta { color: #7fb0c8; font-size: 13px; }
+  #hud .score {
+    margin-top: 6px;
+    color: var(--neon-amber);
+    font-size: 15px;
+  }
+  /* ---------- bottom control bar ---------- */
+  #controls {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 5;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .btn {
+    background: rgba(10,20,40,0.7);
+    border: 1px solid rgba(53,240,255,0.5);
+    color: var(--neon-cyan);
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 13px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-shadow: 0 0 6px rgba(53,240,255,0.5);
+  }
+  .btn:hover {
+    background: rgba(53,240,255,0.15);
+    box-shadow: 0 0 18px rgba(53,240,255,0.4);
+    color: #fff;
+  }
+  .btn.warn { border-color: rgba(255,54,200,0.6); color: var(--neon-magenta); text-shadow: 0 0 6px rgba(255,54,200,0.5); }
+  .btn.warn:hover { background: rgba(255,54,200,0.15); box-shadow: 0 0 18px rgba(255,54,200,0.4); }
+  #hint {
+    position: absolute;
+    bottom: 52px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 5;
+    color: #6f9fb8;
+    font-size: 12px;
+    letter-spacing: 1px;
+    pointer-events: none;
+    opacity: 0.9;
+  }
+  /* ---------- overlays ---------- */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: rgba(2,5,14,0.82);
+    backdrop-filter: blur(3px);
+    text-align: center;
+    padding: 30px;
+  }
+  .overlay h1 {
+    font-size: 46px;
+    letter-spacing: 10px;
+    margin: 0 0 6px 0;
+    color: var(--neon-cyan);
+    text-shadow: 0 0 24px rgba(53,240,255,0.8), 0 0 60px rgba(53,240,255,0.4);
+  }
+  .overlay .sub { color: var(--neon-magenta); letter-spacing: 4px; font-size: 15px; margin-bottom: 26px; text-shadow: 0 0 10px rgba(255,54,200,0.6); }
+  .overlay .desc { color: #a9cbe0; max-width: 560px; font-size: 14px; line-height: 1.7; margin-bottom: 30px; }
+  .overlay .big {
+    font-size: 15px;
+    padding: 12px 34px;
+    margin-top: 8px;
+  }
+  /* scorecard table */
+  table.card {
+    border-collapse: collapse;
+    margin: 8px 0 22px 0;
+    font-size: 14px;
+    min-width: 340px;
+  }
+  table.card th, table.card td {
+    border: 1px solid rgba(53,240,255,0.3);
+    padding: 8px 14px;
+    text-align: center;
+  }
+  table.card th { color: var(--neon-cyan); letter-spacing: 2px; font-size: 12px; background: rgba(53,240,255,0.08); }
+  table.card td { color: #d6f4ff; }
+  table.card tr.total td { background: rgba(255,193,74,0.12); color: var(--neon-amber); font-weight: bold; }
+  table.card .badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; display: inline-block; }
+  .b-under { background: rgba(64,255,150,0.18); color: #40ff96; }
+  .b-par { background: rgba(53,240,255,0.18); color: var(--neon-cyan); }
+  .b-over { background: rgba(255,120,120,0.18); color: #ff8a8a; }
+  .grade {
+    font-size: 40px;
+    margin: 6px 0 14px 0;
+    letter-spacing: 4px;
+    text-shadow: 0 0 20px currentColor;
+  }
+  .hidden { display: none !important; }
+</style>
+<script>/* A restricted file:// origin may reject storage; keep scores in memory. */
+(function(){const memory={};try{const store=window.localStorage;store.setItem('__awana_probe','1');store.removeItem('__awana_probe');}catch(e){try{Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>Object.prototype.hasOwnProperty.call(memory,k)?memory[k]:null,setItem:(k,v)=>{memory[k]=String(v)},removeItem:k=>{delete memory[k]},clear:()=>{for(const k in memory)delete memory[k]}}})}catch(ignored){/* Game-specific score handlers still catch storage errors. */}}})();
+</script>
+</head>
+<body>
+<a class="arcade-back" href="../arcade.html">⬅ ARCADE MENU</a>
+<style>.arcade-back{position:fixed;top:8px;left:8px;z-index:100000;background:#0b1220;color:#fff;border:2px solid #00f0ff;border-radius:6px;padding:9px 12px;font:700 12px monospace;text-decoration:none;box-shadow:0 0 12px #00f0ff} .arcade-back:focus-visible{outline:3px solid #ffd700;outline-offset:3px}</style>
+<div id="wrap">
+  <div id="stage">
+    <canvas id="game"></canvas>
+
+    <div id="hud">
+      <div class="title">ORBITAL GOLF</div>
+      <div class="hole" id="hud-hole">Hole 1 — Binary Bend</div>
+      <div class="meta" id="hud-meta">Par 2 &nbsp;·&nbsp; Strokes 0 &nbsp;·&nbsp; Total 0</div>
+      <div class="score" id="hud-score">Best: —</div>
+    </div>
+
+    <div id="hint">CLICK &amp; DRAG to pull the slingshot · release to launch · [R] reset shot</div>
+
+    <div id="controls">
+      <button class="btn warn" id="btn-reset">⟲ RESET SHOT [R]</button>
+      <button class="btn" id="btn-menu">SCORECARD</button>
+      <button class="btn warn" id="btn-newrun">⟳ NEW RANDOMIZED RUN</button>
+    </div>
+
+    <!-- Intro -->
+    <div class="overlay" id="intro">
+      <h1>ORBITAL GOLF</h1>
+      <div class="sub">ZERO-G SLINGSHOT · GRAVITY GOLF</div>
+      <div class="desc">
+        A probe sits on the launch pad. Planets, repulsor wells and a hungry black hole bend the fabric of space.
+        <b>Click and drag</b> anywhere to pull back the slingshot — the dotted line predicts your exact curved path.
+        Release to fire. Bank gravity-assist curves, thread repulsor slaloms and graze event horizons to slot the
+        wormhole. Five holes. Chase par.
+      </div>
+      <button class="btn big" id="btn-start">▶ BEGIN RUN</button>
+    </div>
+
+    <!-- Hole clear -->
+    <div class="overlay hidden" id="hole-clear">
+      <div class="grade" id="clear-grade">—</div>
+      <div class="sub" id="clear-title">HOLE COMPLETE</div>
+      <div class="desc" id="clear-desc"></div>
+      <button class="btn big" id="btn-next">NEXT HOLE ▶</button>
+    </div>
+
+    <!-- Final scorecard -->
+    <div class="overlay hidden" id="final">
+      <div class="title" style="color:var(--neon-amber); text-shadow:0 0 24px rgba(255,193,74,0.7); font-size:30px; letter-spacing:6px; margin-bottom:6px;">RUN COMPLETE</div>
+      <div class="grade" id="final-grade">—</div>
+      <table class="card">
+        <thead>
+          <tr><th>HOLE</th><th>NAME</th><th>PAR</th><th>STROKES</th><th>Δ</th></tr>
+        </thead>
+        <tbody id="final-rows"></tbody>
+        <tfoot>
+          <tr class="total"><td colspan="2">TOTAL</td><td id="f-par">0</td><td id="f-stroke">0</td><td id="f-delta">0</td></tr>
+        </tfoot>
+      </table>
+      <button class="btn big" id="btn-restart">⟲ PLAY AGAIN</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   ORBITAL GOLF — Zero-G Slingshot Gravity Golf
+   Single-file HTML5 canvas. Deterministic fixed-timestep physics.
+   ===================================================================== */
+
+// ---------- canvas / viewport ----------
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+let VW = 1280, VH = 720;       // logical coordinate space (design resolution)
+let scaleFactor = 1;           // css -> logical scale (letterboxed)
+function resize() {
+  const rect = document.getElementById('stage').getBoundingClientRect();
+  const availW = window.innerWidth - 24;
+  const availH = window.innerHeight - 24;
+  const scale = Math.min(availW / VW, availH / VH);
+  const w = Math.max(320, Math.floor(VW * scale));
+  const h = Math.max(180, Math.floor(VH * scale));
+  scaleFactor = h / VH;
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  // keep a crisp backing buffer
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.floor(w * dpr);
+  canvas.height = Math.floor(h * dpr);
+  ctx.setTransform(dpr * (w / VW), 0, 0, dpr * (h / VH), 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ---------- constants ----------
+const FIXED_DT = 1 / 60;
+const G = 1800;               // gravitational constant
+const SOFTENING = 400;        // softening^2 to avoid core spikes
+const MAX_POWER = 1350;       // launch speed (units/sec), clamped
+const PROBE_R = 7;            // probe collision radius
+const PREDICT_STEPS = 90;     // predictive aim line length
+const EDGE_MARGIN = 40;       // out-of-bounds margin beyond edges
+
+// ---------- physics (pure) ----------
+// Apply Newtonian gravity from every body to probe. Mutates probe {x,y,vx,vy}.
+// bodies: array of {x,y,mass,inverted}
+function stepProbe(probe, bodies, dt) {
+  let ax = 0, ay = 0;
+  for (let i = 0; i < bodies.length; i++) {
+    const b = bodies[i];
+    const dx = b.x - probe.x;
+    const dy = b.y - probe.y;
+    const distSq = dx * dx + dy * dy;
+    const invDist = 1 / Math.sqrt(distSq + 1e-6);
+    // a = G*mass / (distSq + softening), directed toward body
+    const aMag = (G * b.mass) / (distSq + SOFTENING);
+    let fxx = dx * invDist * aMag;
+    let fyy = dy * invDist * aMag;
+    if (b.inverted) { fxx = -fxx; fyy = -fyy; }   // repulsor: push away
+    ax += fxx; ay += fyy;
+  }
+  probe.vx += ax * dt;
+  probe.vy += ay * dt;
+  probe.x += probe.vx * dt;
+  probe.y += probe.vy * dt;
+  return probe;
+}
+
+// ---------- courses ----------
+// Body shape: {x,y,mass,radius,inverted?,label?,blackHole?,orbit?:{cx,cy,rad,speed,phase}}
+// A body with an `orbit` field is kinematic: its live position is computed from simTime.
+const COURSES = [
+  {
+    name: "Binary Bend",
+    par: 2,
+    pad: { x: 180, y: 470 },
+    portal: { x: 1100, y: 300, r: 26 },
+    bodies: [
+      { x: 690, y: 360, mass: 9000, radius: 46, label: "ATTRACTION" },
+    ],
+  },
+  {
+    name: "Repulsor Slalom",
+    par: 2,
+    pad: { x: 160, y: 300 },
+    portal: { x: 1130, y: 430, r: 26 },
+    bodies: [
+      { x: 600, y: 250, mass: 9500, radius: 48, label: "ATTRACTION" },
+      { x: 780, y: 500, mass: 10000, radius: 40, inverted: true, label: "REPULSOR" },
+    ],
+  },
+  {
+    name: "Figure-Eight",
+    par: 3,
+    pad: { x: 150, y: 600 },
+    portal: { x: 1140, y: 150, r: 26 },
+    bodies: [
+      { x: 620, y: 440, mass: 15000, radius: 54, label: "STAR A" },
+      { x: 760, y: 250, mass: 15000, radius: 54, label: "STAR B" },
+    ],
+  },
+  {
+    name: "Event Horizon",
+    par: 3,
+    pad: { x: 170, y: 160 },
+    portal: { x: 1130, y: 560, r: 26 },
+    bodies: [
+      { x: 680, y: 360, mass: 36000, radius: 24, blackHole: true, label: "BLACK HOLE" },
+    ],
+  },
+  {
+    name: "Moving Orbit",
+    par: 4,
+    pad: { x: 160, y: 430 },
+    portal: { x: 1120, y: 300, r: 26 },
+    bodies: [
+      { x: 640, y: 360, mass: 8000, radius: 40, label: "GAS GIANT" },
+      { x: 0, y: 0, mass: 12000, radius: 34, label: "MOON",
+        orbit: { cx: 640, cy: 360, rad: 120, speed: 0.55, phase: 0 } },
+    ],
+  },
+];
+
+// ---------- game state ----------
+const state = {
+  screen: 'intro',          // intro | play | holeClear | final
+  holeIndex: 0,
+  strokes: 0,               // current hole strokes
+  totalStrokes: 0,          // running total
+  holeResults: [],          // {par, strokes}
+  probe: { x: 0, y: 0, vx: 0, vy: 0 },
+  flying: false,
+  simTime: 0,               // seconds of simulation, drives moving bodies
+  // aiming
+  aiming: false,
+  aimStart: { x: 0, y: 0 },
+  aimCur: { x: 0, y: 0 },
+  // fx
+  particles: [],
+  trail: [],
+  shake: { t: 0, mag: 0, decay: 0 },
+  starfield: [],
+  // audio
+  audio: null,
+  hum: null,                // {osc,gain,filter}
+  // best
+  best: null,
+};
+
+// ---------- starfield (procedural, fixed seed for determinism) ----------
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function buildStarfield() {
+  const rnd = mulberry32(20261127);
+  const stars = [];
+  const N = 260;
+  for (let i = 0; i < N; i++) {
+    stars.push({
+      x: rnd() * VW,
+      y: rnd() * VH,
+      r: rnd() * 1.6 + 0.2,
+      tw: rnd() * Math.PI * 2,
+      speed: 0.4 + rnd() * 1.2,
+      hue: rnd() < 0.82 ? 0 : (rnd() < 0.5 ? 1 : 2), // 0 white, 1 cyan, 2 magenta
+    });
+  }
+  state.starfield = stars;
+}
+buildStarfield();
+
+// ---------- body live position (kinematic orbits) ----------
+function bodyLivePosition(b, t) {
+  if (!b.orbit) return { x: b.x, y: b.y };
+  const a = b.orbit.phase + b.orbit.speed * t;
+  return {
+    x: b.orbit.cx + Math.cos(a) * b.orbit.rad,
+    y: b.orbit.cy + Math.sin(a) * b.orbit.rad,
+  };
+}
+function activeBodies(t) {
+  const out = [];
+  const c = getCourse(state.holeIndex);
+  for (const b of c.bodies) {
+    const p = bodyLivePosition(b, t);
+    out.push({ x: p.x, y: p.y, mass: b.mass, inverted: !!b.inverted });
+  }
+  return out;
+}
+
+// ---------- reset hole ----------
+function loadHole(i) {
+  state.holeIndex = i;
+  const c = getCourse(i);
+  state.probe = { x: c.pad.x, y: c.pad.y, vx: 0, vy: 0 };
+  state.flying = false;
+  state.strokes = 0;
+  state.simTime = 0;
+  state.aiming = false;
+  state.particles = [];
+  state.trail = [];
+  state.shake = { t: 0, mag: 0, decay: 0 };
+  updateHUD();
+}
+
+// ---------- audio ----------
+function initAudio() {
+  if (state.audio) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ac = new AC();
+    state.audio = ac;
+    state.master = ac.createGain();
+    state.master.gain.value = 0.9;
+    state.master.connect(ac.destination);
+    // noise buffer for whoosh/impacts
+    const len = ac.sampleRate * 1.0;
+    const buf = ac.createBuffer(1, len, ac.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    state.noiseBuf = buf;
+  } catch (e) { state.audio = null; }
+}
+function now() { return state.audio ? state.audio.currentTime : 0; }
+function resumeAudio() { if (state.audio && state.audio.state === 'suspended') state.audio.resume(); }
+
+// rising hum while pulling back
+function humStart() {
+  if (!state.audio) return;
+  humStop();
+  const ac = state.audio;
+  const osc = ac.createOscillator();
+  osc.type = 'sine';
+  osc.frequency.value = 70;
+  const osc2 = ac.createOscillator();
+  osc2.type = 'triangle';
+  osc2.frequency.value = 140;
+  const gain = ac.createGain();
+  gain.gain.value = 0.0001;
+  const filt = ac.createBiquadFilter();
+  filt.type = 'lowpass';
+  filt.frequency.value = 600;
+  osc.connect(gain); osc2.connect(gain); gain.connect(filt); filt.connect(state.master);
+  osc.start(); osc2.start();
+  state.hum = { osc, osc2, gain, filt };
+}
+function humUpdate(power01) {
+  if (!state.hum || !state.audio) return;
+  const t = now();
+  const f = 60 + power01 * 220;
+  state.hum.osc.frequency.setTargetAtTime(f, t, 0.03);
+  state.hum.osc2.frequency.setTargetAtTime(f * 2, t, 0.03);
+  const g = 0.02 + power01 * 0.12;
+  state.hum.gain.gain.setTargetAtTime(g, t, 0.04);
+  state.hum.filt.frequency.setTargetAtTime(400 + power01 * 1800, t, 0.05);
+}
+function humStop() {
+  if (!state.hum || !state.audio) return;
+  const t = now();
+  try {
+    state.hum.gain.gain.setTargetAtTime(0.0001, t, 0.05);
+    state.hum.osc.stop(t + 0.25);
+    state.hum.osc2.stop(t + 0.25);
+  } catch (e) {}
+  state.hum = null;
+}
+function whoosh() {
+  if (!state.audio) return;
+  const ac = state.audio, t = now();
+  const src = ac.createBufferSource(); src.buffer = state.noiseBuf;
+  const filt = ac.createBiquadFilter(); filt.type = 'bandpass';
+  filt.frequency.setValueAtTime(300, t);
+  filt.frequency.exponentialRampToValueAtTime(3200, t + 0.18);
+  filt.Q.value = 1.4;
+  const gain = ac.createGain();
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(0.5, t + 0.03);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+  src.connect(filt); filt.connect(gain); gain.connect(state.master);
+  src.start(t); src.stop(t + 0.45);
+  // deep thump
+  const o = ac.createOscillator(); o.type = 'sine';
+  o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.18);
+  const og = ac.createGain();
+  og.gain.setValueAtTime(0.5, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+  o.connect(og); og.connect(state.master); o.start(t); o.stop(t + 0.25);
+}
+function thud() {
+  if (!state.audio) return;
+  const ac = state.audio, t = now();
+  const o = ac.createOscillator(); o.type = 'sine';
+  o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(30, t + 0.3);
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.7, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+  o.connect(g); g.connect(state.master); o.start(t); o.stop(t + 0.42);
+  const src = ac.createBufferSource(); src.buffer = state.noiseBuf;
+  const nf = ac.createBiquadFilter(); nf.type = 'lowpass'; nf.frequency.value = 500;
+  const ng = ac.createGain(); ng.gain.setValueAtTime(0.4, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+  src.connect(nf); nf.connect(ng); ng.connect(state.master); src.start(t); src.stop(t + 0.22);
+}
+function chime() {
+  if (!state.audio) return;
+  const ac = state.audio, t = now();
+  const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 E5 G5 C6 harmonic chord
+  notes.forEach((f, i) => {
+    const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+    const o2 = ac.createOscillator(); o2.type = 'triangle'; o2.frequency.value = f / 2;
+    const g = ac.createGain();
+    const start = t + i * 0.05;
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.exponentialRampToValueAtTime(0.18, start + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, start + 1.4);
+    o.connect(g); o2.connect(g); g.connect(state.master);
+    o.start(start); o.stop(start + 1.5);
+    o2.start(start); o2.stop(start + 1.5);
+  });
+}
+
+// ---------- particles & fx ----------
+function spawnBurst(x, y, color, count, speed, life) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const s = speed * (0.3 + Math.random() * 0.9);
+    state.particles.push({
+      x, y,
+      vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+      life: life * (0.6 + Math.random() * 0.6),
+      max: life, r: 1.5 + Math.random() * 2.5, color,
+    });
+  }
+}
+function spawnExhaust(x, y, vx, vy) {
+  // emit a few trail particles behind motion
+  const n = 3;
+  for (let i = 0; i < n; i++) {
+    const spread = (Math.random() - 0.5) * 0.6;
+    const speed = 40 + Math.random() * 90;
+    const ang = Math.atan2(vy, vx) + Math.PI + spread;
+    state.particles.push({
+      x: x + (Math.random() - 0.5) * 4,
+      y: y + (Math.random() - 0.5) * 4,
+      vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed,
+      life: 0.5 + Math.random() * 0.4, max: 0.9,
+      r: 1 + Math.random() * 2.2,
+      color: `hsl(${185 + Math.random() * 30} 100% ${60 + Math.random() * 25}%)`,
+    });
+  }
+  state.trail.push({ x, y, life: 0.6, max: 0.6 });
+  if (state.trail.length > 90) state.trail.shift();
+}
+function addShake(mag, dur) {
+  state.shake.mag = Math.max(state.shake.mag, mag);
+  state.shake.t = Math.max(state.shake.t, dur);
+  state.shake.decay = dur;
+}
+function updateFX(dt) {
+  for (let i = state.particles.length - 1; i >= 0; i--) {
+    const p = state.particles[i];
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    p.vx *= 0.96; p.vy *= 0.96;
+    p.life -= dt;
+    if (p.life <= 0) state.particles.splice(i, 1);
+  }
+  for (let i = state.trail.length - 1; i >= 0; i--) {
+    state.trail[i].life -= dt;
+    if (state.trail[i].life <= 0) state.trail.splice(i, 1);
+  }
+  if (state.shake.t > 0) {
+    state.shake.t -= dt;
+    if (state.shake.t <= 0) state.shake.mag = 0;
+  }
+}
+
+// ---------- input ----------
+function canvasPos(e) {
+  const r = canvas.getBoundingClientRect();
+  const cx = (e.touches ? e.touches[0].clientX : e.clientX);
+  const cy = (e.touches ? e.touches[0].clientY : e.clientY);
+  return { x: (cx - r.left) / r.width * VW, y: (cy - r.top) / r.height * VH };
+}
+function onDown(e) {
+  resumeAudio();
+  if (state.screen !== 'play') return;
+  if (state.flying) return;
+  const p = canvasPos(e);
+  state.aiming = true;
+  state.aimStart = p;
+  state.aimCur = p;
+  humStart();
+  e.preventDefault();
+}
+function onMove(e) {
+  if (!state.aiming) return;
+  state.aimCur = canvasPos(e);
+  const power01 = currentPower01();
+  humUpdate(power01);
+  e.preventDefault();
+}
+function onUp(e) {
+  if (!state.aiming) return;
+  state.aiming = false;
+  humStop();
+  if (state.screen !== 'play') return;
+  const power = currentPowerVec();
+  const mag = Math.hypot(power.x, power.y);
+  if (mag < 40) return; // too weak, cancel
+  fireProbe(power.x, power.y);
+}
+function currentPowerVec() {
+  // slingshot: drag from start; launch opposite to drag (pull back & release)
+  const dx = state.aimStart.x - state.aimCur.x;
+  const dy = state.aimStart.y - state.aimCur.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const power = Math.min(len, 260) / 260 * MAX_POWER;
+  return { x: dx / len * power, y: dy / len * power };
+}
+function currentPower01() {
+  const dx = state.aimStart.x - state.aimCur.x;
+  const dy = state.aimStart.y - state.aimCur.y;
+  return Math.min(1, Math.hypot(dx, dy) / 260);
+}
+canvas.addEventListener('mousedown', onDown);
+window.addEventListener('mousemove', onMove);
+window.addEventListener('mouseup', onUp);
+canvas.addEventListener('touchstart', onDown, { passive: false });
+window.addEventListener('touchmove', onMove, { passive: false });
+window.addEventListener('touchend', onUp, { passive: false });
+
+// ---------- firing ----------
+function fireProbe(vx, vy) {
+  state.probe.vx = vx; state.probe.vy = vy;
+  state.flying = true;
+  state.strokes++;
+  state.trail = [];
+  whoosh();
+  spawnBurst(state.probe.x, state.probe.y, 'hsl(190 100% 70%)', 14, 260, 0.6);
+  addShake(6, 0.25);
+  updateHUD();
+}
+
+// ---------- shot reset ----------
+function resetShot() {
+  if (state.screen !== 'play') return;
+  const c = getCourse(state.holeIndex);
+  const wasFlying = state.flying;
+  state.probe = { x: c.pad.x, y: c.pad.y, vx: 0, vy: 0 };
+  state.flying = false;
+  state.aiming = false;
+  humStop();
+  state.trail = [];
+  state.simTime = 0;
+  if (wasFlying) {
+    // +1 stroke penalty for aborting a live shot
+    state.strokes++;
+    state.totalStrokes++;
+  }
+  updateHUD();
+}
+document.getElementById('btn-reset').addEventListener('click', resetShot);
+window.addEventListener('keydown', (e) => {
+  if ((e.key === 'r' || e.key === 'R') && state.screen === 'play') {
+    resetShot();
+  }
+});
+
+// ---------- collisions / capture ----------
+function checkCollisions() {
+  const c = getCourse(state.holeIndex);
+  const p = state.probe;
+  // planets
+  for (const b of c.bodies) {
+    const bp = bodyLivePosition(b, state.simTime);
+    const dx = p.x - bp.x, dy = p.y - bp.y;
+    const dist = Math.hypot(dx, dy);
+    const collideR = b.radius + PROBE_R;
+    if (b.blackHole && dist < b.radius) {
+      // crossed event horizon -> captured, shot lost
+      return 'captured';
+    }
+    if (dist < collideR) {
+      return 'impact';
+    }
+  }
+  // portal capture
+  const pdx = p.x - c.portal.x, pdy = p.y - c.portal.y;
+  if (Math.hypot(pdx, pdy) < c.portal.r + PROBE_R) {
+    return 'portal';
+  }
+  // screen edge
+  if (p.x < -EDGE_MARGIN || p.x > VW + EDGE_MARGIN || p.y < -EDGE_MARGIN || p.y > VH + EDGE_MARGIN) {
+    return 'edge';
+  }
+  return null;
+}
+function onShotEnd(result) {
+  state.flying = false;
+  humStop();
+  if (result === 'portal') {
+    // success
+    const x = state.probe.x, y = state.probe.y;
+    spawnBurst(x, y, 'hsl(280 100% 70%)', 40, 380, 1.1);
+    spawnBurst(x, y, 'hsl(190 100% 75%)', 26, 300, 0.9);
+    addShake(9, 0.5);
+    chime();
+    state.holeResults.push({ par: getCourse(state.holeIndex).par, strokes: state.strokes });
+    state.totalStrokes += state.strokes;
+    setTimeout(showHoleClear, 650);
+  } else {
+    // failed: crash/edge/capture -> reset to pad, strokes already counted on fire
+    if (result === 'impact' || result === 'captured') {
+      spawnBurst(state.probe.x, state.probe.y, result === 'captured' ? 'hsl(280 100% 65%)' : 'hsl(20 100% 65%)', 30, 320, 0.8);
+      thud();
+    } else {
+      spawnBurst(state.probe.x, state.probe.y, 'hsl(200 60% 60%)', 14, 200, 0.5);
+    }
+    addShake(result === 'edge' ? 4 : 7, 0.4);
+    const c = getCourse(state.holeIndex);
+    state.probe = { x: c.pad.x, y: c.pad.y, vx: 0, vy: 0 };
+    state.trail = [];
+  }
+}
+
+// ---------- score / grades ----------
+function diffBadge(s, par) {
+  const d = s - par;
+  if (d < 0) return `<span class="badge b-under">${d === -1 ? '−1 UNDER' : d + ' UNDER'}</span>`;
+  if (d === 0) return `<span class="badge b-par">PAR</span>`;
+  return `<span class="badge b-over">+${d} OVER</span>`;
+}
+function gradeLabel(s, par) {
+  const d = s - par;
+  if (d <= -2) return { t: 'ACE ✦', c: '#40ff96' };
+  if (d === -1) return { t: 'UNDER', c: '#7dffb0' };
+  if (d === 0) return { t: 'PAR', c: '#35f0ff' };
+  if (d === 1) return { t: 'BOGEY', c: '#ffc14a' };
+  return { t: '+' + d, c: '#ff8a8a' };
+}
+function totalGrade(total, par) {
+  const d = total - par;
+  if (d <= -2) return { g: 'S', c: '#40ff96' };
+  if (d === -1) return { g: 'A', c: '#7dffb0' };
+  if (d === 0) return { g: 'B', c: '#35f0ff' };
+  if (d <= 3) return { g: 'C', c: '#ffc14a' };
+  return { g: 'D', c: '#ff8a8a' };
+}
+function showHoleClear() {
+  const r = state.holeResults[state.holeResults.length - 1];
+  const g = gradeLabel(r.strokes, r.par);
+  const last = state.holeIndex >= COURSES.length - 1;
+  document.getElementById('clear-grade').textContent = g.t;
+  document.getElementById('clear-grade').style.color = g.c;
+  document.getElementById('clear-title').textContent = last ? 'FINAL HOLE COMPLETE' : 'HOLE ' + (state.holeIndex + 1) + ' COMPLETE';
+  const delta = r.strokes - r.par;
+  document.getElementById('clear-desc').innerHTML =
+    `You banked the wormhole in <b>${r.strokes}</b> stroke${r.strokes === 1 ? '' : 's'} (par ${r.par}). ` +
+    (delta < 0 ? `Under par by ${-delta}. Beautiful.` : delta === 0 ? `Right on par. Solid flight.` : `${delta} over par — the wells were hungry.`);
+  state.screen = 'holeClear';
+  document.getElementById('hole-clear').classList.remove('hidden');
+  document.getElementById('btn-next').textContent = last ? '▶ SEE SCORECARD' : 'NEXT HOLE ▶';
+}
+function nextHole() {
+  document.getElementById('hole-clear').classList.add('hidden');
+  if (state.holeIndex >= COURSES.length - 1) {
+    showFinal();
+  } else {
+    loadHole(state.holeIndex + 1);
+    state.screen = 'play';
+  }
+}
+document.getElementById('btn-next').addEventListener('click', nextHole);
+
+function showFinal() {
+  const par = state.holeResults.reduce((s, r) => s + r.par, 0);
+  const strokes = state.holeResults.reduce((s, r) => s + r.strokes, 0);
+  const grade = totalGrade(strokes, par);
+  document.getElementById('final-grade').textContent = grade.g;
+  document.getElementById('final-grade').style.color = grade.c;
+  const rows = state.holeResults.map((r, i) => {
+    const c = getCourse(i);
+    return `<tr><td>${i + 1}</td><td style="text-align:left">${c.name}</td><td>${r.par}</td><td>${r.strokes}</td><td>${diffBadge(r.strokes, r.par)}</td></tr>`;
+  }).join('');
+  document.getElementById('final-rows').innerHTML = rows;
+  document.getElementById('f-par').textContent = par;
+  document.getElementById('f-stroke').textContent = strokes;
+  document.getElementById('f-delta').textContent = (strokes - par >= 0 ? '+' : '') + (strokes - par);
+  state.screen = 'final';
+  // best tracking
+  try {
+    const prev = JSON.parse(localStorage.getItem('og-best') || 'null');
+    if (!prev || strokes < prev.total) {
+      localStorage.setItem('og-best', JSON.stringify({ total: strokes, par }));
+    }
+  } catch (e) {}
+  document.getElementById('final').classList.remove('hidden');
+}
+// SCORECARD button: peek at current run progress (non-destructive) or restart context
+document.getElementById('btn-menu').addEventListener('click', () => {
+  if (state.screen !== 'play') return;
+  if (state.holeResults.length === 0) return; // no holes done yet
+  const par = state.holeResults.reduce((s, r) => s + r.par, 0);
+  const strokes = state.holeResults.reduce((s, r) => s + r.strokes, 0);
+  const rows = state.holeResults.map((r, i) => {
+    const c = getCourse(i);
+    return `<tr><td>${i + 1}</td><td style="text-align:left">${c.name}</td><td>${r.par}</td><td>${r.strokes}</td><td>${diffBadge(r.strokes, r.par)}</td></tr>`;
+  }).join('');
+  document.getElementById('final-rows').innerHTML = rows;
+  document.getElementById('f-par').textContent = par;
+  document.getElementById('f-stroke').textContent = strokes;
+  document.getElementById('f-delta').textContent = (strokes - par >= 0 ? '+' : '') + (strokes - par);
+  const g = totalGrade(strokes, par);
+  document.getElementById('final-grade').textContent = g.g;
+  document.getElementById('final-grade').style.color = g.c;
+  document.getElementById('final').classList.remove('hidden');
+  document.getElementById('btn-restart').textContent = '↩ BACK TO GAME';
+});
+document.getElementById('btn-newrun').addEventListener('click', function () {
+  Object.keys(proceduralCache).forEach(k => delete proceduralCache[k]);
+  // regenerate a fresh random seed
+  window.__newRunSeed = (Date.now() ^ (Math.random() * 0xFFFFFFFF)) >>> 0;
+  state.holeResults = [];
+  state.totalStrokes = 0;
+  loadHole(COURSES.length); // index 5 = Hole 6 (first procedural)
+  state.screen = 'play';
+  document.getElementById('intro').classList.add('hidden');
+  document.getElementById('final').classList.add('hidden');
+  document.getElementById('hole-clear').classList.add('hidden');
+});
+document.getElementById('btn-restart').onclick = function () {
+  const menuView = this.textContent.indexOf('BACK') >= 0;
+  if (menuView && state.screen === 'play') {
+    document.getElementById('final').classList.add('hidden');
+    this.textContent = '⟲ PLAY AGAIN';
+    return;
+  }
+  document.getElementById('final').classList.add('hidden');
+  startRun();
+};
+
+/* =====================================================================
+   ORBITAL GOLF — Endless Procedural Sector Generator (Hole 6+)
+   Drop-in block: paste INSIDE the main <script>, after COURSES /
+   stepProbe / constants are defined (e.g. right before `function startRun`).
+   ---------------------------------------------------------------------
+   CALIBRATION NOTE
+   The spec's mass ranges (400..900 attractor, 1100..1500 black hole,
+   350..750 repulsor) are ~10x below what this engine needs. In this
+   engine a = G*mass/(d^2+SOFTENING) with G=1800, so a mass-900 body
+   produces only ~18 px/s^2 at 300px — physically negligible. The
+   handcrafted courses use 8000..36000 for real gravity. All mass
+   ranges below are rescaled x10 into the engine's real band
+   (attractor 4000..9000, repulsor 3500..7500, black hole 11000..15000)
+   so slingshot curves actually form. Radii, body counts, minClearance,
+   solvability and par rules follow the spec exactly.
+
+   SOLVABILITY NOTE (verified by headless simulation)
+   The game's own handcrafted holes are solvable only via gravity-assist
+   loops (e.g. Hole 2's solution is a launch at ~342deg — AWAY from the
+   portal — that gravity bends back around). A "toward the portal" sweep
+   misses these. verifyCourse() below therefore does a fine omnidirectional
+   sweep (1deg x 5 power levels, up to 720 ticks) to find real solutions.
+   ===================================================================== */
+
+// ---------- deterministic PRNG (Mulberry32) ----------
+function createRNG(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+// run seed: random each session (set a number for reproducible runs).
+const RUN_SEED = (Date.now() ^ (Math.random() * 0xFFFFFFFF)) >>> 0;
+
+// ---------- small helpers ----------
+function sdist(ax, ay, bx, by) { return Math.hypot(ax - bx, ay - by); }
+
+// ---------- body placement (Poisson / min-spacing, pad+portal clearance) ----------
+function placeBody(rng, pad, portal, bodies) {
+  const minPad = 210, minPortal = 250, edge = 100;
+  for (let a = 0; a < 140; a++) {
+    let x, y;
+    if (rng() < 0.7) { x = 220 + rng() * (VW - 440); y = 210 + rng() * (VH - 420); }
+    else { x = edge + rng() * (VW - edge * 2); y = 120 + rng() * (VH - 240); }
+    const rad = 24 + ((rng() * 18) | 0); // 24..42 (spec)
+    if (sdist(x, y, pad.x, pad.y) < minPad + rad) continue;
+    if (sdist(x, y, portal.x, portal.y) < minPortal + rad) continue;
+    let ok = true;
+    for (const b of bodies) {
+      if (sdist(x, y, b.x, b.y) < rad + b.radius + 95) { ok = false; break; } // minClearance (spec)
+    }
+    if (!ok) continue;
+    bodies.push({ x: x | 0, y: y | 0, radius: rad });
+    return bodies[bodies.length - 1];
+  }
+  return null;
+}
+
+// ---------- headless solvability (DENSE omnidirectional sweep) ----------
+// Calibrated against the handcrafted holes: finds 44 on Hole 1, 2 on
+// Hole 2 (genuinely hard), 44 on Hole 3, 52 on Hole 4 — all <60ms.
+function verifyCourse(pad, portal, bodies) {
+  const powers = [0.3, 0.45, 0.6, 0.75, 0.9, 1.0];
+  const MAX_TICKS = 900, DT = FIXED_DT;
+  const hitRadius = Math.max(portal.r, 14);
+  const solutions = [];
+  for (let d = 0; d < 360; d += 0.5) {
+    const ang = d * Math.PI / 180;
+    for (const pf of powers) {
+      const p = { x: pad.x, y: pad.y, vx: Math.cos(ang) * MAX_POWER * pf, vy: Math.sin(ang) * MAX_POWER * pf };
+      let hit = false, dead = false;
+      for (let i = 0; i < MAX_TICKS; i++) {
+        const now = i * DT;
+        const bodiesNow = bodies.map(b => {
+          if (b.orbit) {
+            const a = b.orbit.phase + b.orbit.speed * now;
+            return { x: b.orbit.cx + Math.cos(a) * b.orbit.rad, y: b.orbit.cy + Math.sin(a) * b.orbit.rad, mass: b.mass, inverted: !!b.inverted };
+          }
+          return { x: b.x, y: b.y, mass: b.mass, inverted: !!b.inverted };
+        });
+        stepProbe(p, bodiesNow, DT);
+        for (const b of bodies) {
+          if (b.blackHole) { if (sdist(p.x, p.y, b.x, b.y) < b.radius) { dead = true; break; } }
+          else if (sdist(p.x, p.y, b.x, b.y) < b.radius + PROBE_R) { dead = true; break; }
+        }
+        if (dead) break;
+        if (sdist(p.x, p.y, portal.x, portal.y) < hitRadius + PROBE_R) { hit = true; break; }
+        if (p.x < -EDGE_MARGIN || p.x > VW + EDGE_MARGIN || p.y < -EDGE_MARGIN || p.y > VH + EDGE_MARGIN) { dead = true; break; }
+      }
+      if (hit) { solutions.push(d); break; }
+    }
+  }
+  return solutions.length;
+}
+
+// ---------- par calibration (spec) ----------
+function parFor(bodies, hasOrbit) {
+  if (hasOrbit) return 4;
+  if (bodies.length >= 5) return 4;
+  if (bodies.length === 3 || bodies.length === 4) return 3;
+  return 2;
+}
+
+// ---------- main generator ----------
+// Strategy: build a guaranteed-solvable core (1 attractor offset from the
+// pad->portal line, like handcrafted Hole 1), then add obstacles one at a
+// time, keeping each only if the hole stays solvable. This guarantees the
+// final layout is solvable by construction.
+function generateProceduralHole(holeNumber, seed) {
+  const rng = createRNG((seed ^ (holeNumber * 0x9E3779B9)) >>> 0);
+
+  let bodyCount;
+  if (holeNumber <= 6) bodyCount = 2;
+  else if (holeNumber <= 8) bodyCount = 3;
+  else if (holeNumber <= 11) bodyCount = 4;
+  else bodyCount = 5;
+  bodyCount = Math.min(bodyCount, 5);
+
+  const pad = { x: 100 + ((rng() * 60) | 0), y: 150 + ((rng() * (VH - 300)) | 0) };
+  let portal = { x: VW - 160 + ((rng() * 60) | 0), y: 120 + ((rng() * (VH - 240)) | 0), r: 26 };
+  if (sdist(pad.x, pad.y, portal.x, portal.y) < VW * 0.55) {
+    portal = { x: VW - 130, y: 120 + ((rng() * (VH - 240)) | 0), r: 26 };
+  }
+  const dx = portal.x - pad.x, dy = portal.y - pad.y;
+  const px = -(portal.y - pad.y), py = (portal.x - pad.x), pl = Math.hypot(px, py) || 1;
+  const npx = px / pl, npy = py / pl; // unit perpendicular
+
+  const hasOrbit = holeNumber >= 10;
+  const bhUnlock = holeNumber >= 8;
+  const archOf = (sr, isLast) => {
+    const roll = sr();
+    if (isLast && hasOrbit) return 'moon';
+    if (bhUnlock && roll < 0.18) return 'blackhole';
+    if (roll < 0.5) return 'repulsor';
+    return 'attractor';
+  };
+
+  let bodies = [], valid = false;
+  for (let retry = 0; retry < 40 && !valid; retry++) {
+    const sr = createRNG((seed ^ (holeNumber * 0x9E3779B9) ^ (retry * 0x85EBCA6B)) >>> 0);
+    bodies = [];
+
+    // add bodies one at a time, in a ring around the corridor
+    for (let i = 0; i < bodyCount; i++) {
+      const isLast = (i === bodyCount - 1);
+      const arch = archOf(sr, isLast);
+      const t = 0.3 + sr() * 0.4;                       // along corridor 0.3..0.7
+      const side = (sr() < 0.5 ? 1 : -1);
+      const off = 130 + sr() * 160;                      // 130..290 px off centerline
+      let x = (pad.x + dx * t + npx * side * off) | 0;
+      let y = (pad.y + dy * t + npy * side * off) | 0;
+      x = Math.max(170, Math.min(VW - 170, x));
+      y = Math.max(160, Math.min(VH - 160, y));
+      if (sdist(x, y, pad.x, pad.y) < 220) continue;
+      if (sdist(x, y, portal.x, portal.y) < 260) continue;
+      const rad = (arch === 'blackhole') ? 16 + ((sr() * 5) | 0) : 24 + ((sr() * 18) | 0);
+      let ok = true;
+      for (const b of bodies) { if (sdist(x, y, b.x, b.y) < rad + b.radius + 95) { ok = false; break; } }
+      if (!ok) continue;
+
+      const placed = { x, y, radius: rad };
+      if (arch === 'attractor') { placed.mass = 4000 + ((sr() * 5000) | 0); placed.inverted = false; placed.label = 'ATTRACTION'; }
+      else if (arch === 'repulsor') { placed.mass = 3500 + ((sr() * 4000) | 0); placed.inverted = true; placed.label = 'REPULSOR'; }
+      else if (arch === 'blackhole') { placed.mass = 11000 + ((sr() * 4000) | 0); placed.blackHole = true; placed.label = 'BLACK HOLE'; }
+      else { placed.mass = 6000 + ((sr() * 4000) | 0); placed.inverted = false; placed.label = 'MOON';
+        placed.orbit = { cx: x, cy: y, rad: 90 + ((sr() * 80) | 0), speed: 0.4 + sr() * 0.5, phase: sr() * Math.PI * 2 }; }
+
+      // tentatively add, keep only if hole stays solvable (>=3 solutions)
+      bodies.push(placed);
+      if (verifyCourse(pad, portal, bodies) < 3) bodies.pop(); // reject if it breaks solvability
+    }
+    valid = verifyCourse(pad, portal, bodies) >= 3;
+  }
+
+  const short = String((seed % 100000) + (holeNumber - 5));
+  return {
+    name: 'SECTOR #' + short,
+    par: parFor(bodies, hasOrbit),
+    pad, portal, bodies,
+    seed, procedural: true, short,
+  };
+}
+
+// ---------- ENDLESS INTEGRATION ----------
+const proceduralCache = {};   // holeIndex -> generated course
+function getCourse(i) {
+  if (i < COURSES.length) return COURSES[i];
+  if (!proceduralCache[i]) {
+    // holeNumber is 1-based for the generator; index i (0-based) maps to hole i+1
+    proceduralCache[i] = generateProceduralHole(i + 1, (window.__newRunSeed || RUN_SEED));
+  }
+  return proceduralCache[i];
+}
+
+// ---------- HUD ----------
+function updateHUD() {
+  const c = getCourse(state.holeIndex);
+  document.getElementById('hud-hole').textContent = `Hole ${state.holeIndex + 1} — ${c.name}`;
+  document.getElementById('hud-meta').innerHTML = `Par ${c.par} &nbsp;·&nbsp; Strokes ${state.strokes} &nbsp;·&nbsp; Total ${state.totalStrokes}`;
+  let best = null;
+  try { best = JSON.parse(localStorage.getItem('og-best') || 'null'); } catch (e) {}
+  document.getElementById('hud-score').textContent = best ? `Best: ${best.total} strokes` : 'Best: —';
+}
+
+// ---------- start ----------
+function startRun() {
+  state.holeResults = [];
+  state.totalStrokes = 0;
+  loadHole(0);
+  state.screen = 'play';
+  document.getElementById('intro').classList.add('hidden');
+}
+document.getElementById('btn-start').addEventListener('click', () => {
+  initAudio(); resumeAudio(); startRun();
+});
+
+// =====================================================================
+//  RENDER
+// =====================================================================
+function drawStarfield(t) {
+  ctx.save();
+  for (const s of state.starfield) {
+    const tw = 0.5 + 0.5 * Math.sin(t * s.speed + s.tw);
+    let col;
+    if (s.hue === 1) col = `rgba(120,230,255,${0.3 + tw * 0.6})`;
+    else if (s.hue === 2) col = `rgba(255,120,220,${0.25 + tw * 0.55})`;
+    else col = `rgba(220,235,255,${0.2 + tw * 0.6})`;
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+function drawGravityRings(b, live, t) {
+  // concentric field rings whose radii scale with mass (visual pull radius)
+  const strength = Math.sqrt(b.mass) / 60; // 60..90-ish
+  const base = Math.min(220, 60 + strength);
+  ctx.save();
+  ctx.translate(live.x, live.y);
+  const pulses = 4;
+  for (let i = 0; i < pulses; i++) {
+    const rr = base * (0.4 + i * 0.28) + Math.sin(t * 1.2 + i) * 3;
+    const a = 0.05 + 0.05 * (pulses - i) / pulses;
+    ctx.strokeStyle = b.inverted
+      ? `rgba(255,54,200,${a + 0.04})`
+      : (b.blackHole ? `rgba(255,150,40,${a + 0.04})` : `rgba(90,200,255,${a + 0.03})`);
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 6]);
+    ctx.beginPath();
+    ctx.arc(0, 0, rr, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+function drawBody(b, live, t) {
+  ctx.save();
+  ctx.translate(live.x, live.y);
+  const r = b.radius;
+  if (b.blackHole) {
+    // event horizon: dark core, bright accretion ring
+    const grad = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 2.4);
+    grad.addColorStop(0, 'rgba(0,0,0,1)');
+    grad.addColorStop(0.4, 'rgba(20,8,2,0.9)');
+    grad.addColorStop(0.7, 'rgba(255,120,30,0.5)');
+    grad.addColorStop(1, 'rgba(255,180,60,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.arc(0, 0, r * 2.4, 0, Math.PI * 2); ctx.fill();
+    // photon ring
+    ctx.strokeStyle = `rgba(255,190,80,${0.7 + 0.3 * Math.sin(t * 3)})`;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.92, 0, Math.PI * 2); ctx.fill();
+  } else if (b.inverted) {
+    // repulsor well: magenta spiky ring
+    const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 1.6);
+    grad.addColorStop(0, 'rgba(255,54,200,0.85)');
+    grad.addColorStop(0.6, 'rgba(255,54,200,0.25)');
+    grad.addColorStop(1, 'rgba(255,54,200,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.arc(0, 0, r * 1.6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,180,240,0.9)';
+    ctx.lineWidth = 2;
+    const spikes = 10;
+    ctx.beginPath();
+    for (let i = 0; i <= spikes; i++) {
+      const a = i / spikes * Math.PI * 2;
+      const rr = (i % 2 === 0) ? r : r * 0.6;
+      const x = Math.cos(a) * rr, y = Math.sin(a) * rr;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath(); ctx.stroke();
+  } else {
+    // attractor planet
+    const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r * 1.5);
+    grad.addColorStop(0, 'rgba(180,240,255,0.9)');
+    grad.addColorStop(0.5, 'rgba(60,150,230,0.6)');
+    grad.addColorStop(1, 'rgba(20,60,120,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.arc(0, 0, r * 1.5, 0, Math.PI * 2); ctx.fill();
+    // body
+    const body = ctx.createRadialGradient(-r * 0.4, -r * 0.4, r * 0.1, 0, 0, r);
+    body.addColorStop(0, '#9fdcff');
+    body.addColorStop(0.6, '#3a86c8');
+    body.addColorStop(1, '#123a66');
+    ctx.fillStyle = body;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(160,230,255,0.6)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+  }
+  // label
+  if (b.label) {
+    ctx.fillStyle = 'rgba(190,225,255,0.55)';
+    ctx.font = '10px "Courier New", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(b.label, 0, r + 16);
+  }
+  ctx.restore();
+}
+function drawPortal(c, t) {
+  const p = c.portal;
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  const spin = t * 1.5;
+  // outer glow
+  const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, p.r * 2.6);
+  glow.addColorStop(0, 'rgba(180,80,255,0.8)');
+  glow.addColorStop(0.6, 'rgba(120,60,255,0.3)');
+  glow.addColorStop(1, 'rgba(80,40,255,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(0, 0, p.r * 2.6, 0, Math.PI * 2); ctx.fill();
+  // vortex rings
+  for (let i = 0; i < 3; i++) {
+    const rr = p.r * (0.5 + i * 0.3);
+    ctx.strokeStyle = `rgba(${180 + i * 20},120,255,${0.7 - i * 0.15})`;
+    ctx.lineWidth = 2 - i * 0.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, rr, spin + i, spin + i + Math.PI * 1.4);
+    ctx.stroke();
+  }
+  // core
+  ctx.fillStyle = `rgba(230,200,255,${0.8 + 0.2 * Math.sin(t * 4)})`;
+  ctx.beginPath(); ctx.arc(0, 0, p.r * 0.28, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+function drawPad(c, t) {
+  const pad = c.pad;
+  ctx.save();
+  ctx.translate(pad.x, pad.y);
+  // pad ring
+  ctx.strokeStyle = 'rgba(255,193,74,0.8)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,193,74,0.35)';
+  ctx.setLineDash([2, 4]);
+  ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(255,193,74,0.9)';
+  ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+function drawProbe(x, y, t, flying) {
+  ctx.save();
+  ctx.translate(x, y);
+  // glow
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 18);
+  g.addColorStop(0, 'rgba(120,255,240,0.8)');
+  g.addColorStop(1, 'rgba(120,255,240,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill();
+  // body (triangle facing motion when flying)
+  let ang = -Math.PI / 2;
+  if (flying) ang = Math.atan2(state.probe.vy, state.probe.vx);
+  ctx.rotate(ang + Math.PI / 2);
+  ctx.fillStyle = '#eaffff';
+  ctx.strokeStyle = 'rgba(120,255,240,0.9)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(0, -PROBE_R - 3);
+  ctx.lineTo(PROBE_R, PROBE_R);
+  ctx.lineTo(0, PROBE_R * 0.5);
+  ctx.lineTo(-PROBE_R, PROBE_R);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+function drawTrail() {
+  for (const tr of state.trail) {
+    const a = (tr.life / tr.max) * 0.5;
+    ctx.fillStyle = `rgba(120,255,240,${a})`;
+    ctx.beginPath();
+    ctx.arc(tr.x, tr.y, 3 + (1 - tr.life / tr.max) * 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+function drawParticles() {
+  for (const p of state.particles) {
+    const a = Math.max(0, p.life / p.max);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+// predictive dotted trajectory using cloned probe + advancing bodies
+function drawPredictedPath() {
+  if (!state.aiming) return;
+  const power = currentPowerVec();
+  const mag = Math.hypot(power.x, power.y);
+  if (mag < 40) return;
+  const clone = { x: state.probe.x, y: state.probe.y, vx: power.x, vy: power.y };
+  const c = getCourse(state.holeIndex);
+  let t = state.simTime;
+  ctx.save();
+  const step = 2; // draw every other point
+  let drawn = 0;
+  for (let i = 0; i < PREDICT_STEPS; i++) {
+    const bodies = activeBodies(t);
+    stepProbe(clone, bodies, FIXED_DT);
+    t += FIXED_DT;
+    // stop on planet / portal / edge
+    let stop = false;
+    for (const b of c.bodies) {
+      const bp = bodyLivePosition(b, t);
+      if (Math.hypot(clone.x - bp.x, clone.y - bp.y) < b.radius + PROBE_R) { stop = true; break; }
+    }
+    if (!stop && Math.hypot(clone.x - c.portal.x, clone.y - c.portal.y) < c.portal.r) stop = true;
+    if (!stop && (clone.x < 0 || clone.x > VW || clone.y < 0 || clone.y > VH)) stop = true;
+    if (i % step === 0) {
+      const a = 0.6 * (1 - i / PREDICT_STEPS) + 0.08;
+      ctx.fillStyle = `rgba(140,255,240,${a})`;
+      const r = 2.6 * (1 - i / (PREDICT_STEPS + 1)) + 1;
+      ctx.beginPath();
+      ctx.arc(clone.x, clone.y, r, 0, Math.PI * 2);
+      ctx.fill();
+      drawn++;
+    }
+    if (stop) break;
+  }
+  ctx.restore();
+}
+function drawPowerGauge() {
+  if (!state.aiming) return;
+  const p01 = currentPower01();
+  const power = currentPowerVec();
+  const dirAng = Math.atan2(power.y, power.x);
+  const x = state.probe.x, y = state.probe.y;
+  ctx.save();
+  // gauge arc around probe
+  const R = 40;
+  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(x, y, R, 0, Math.PI * 2);
+  ctx.stroke();
+  const hue = 190 - p01 * 130; // cyan -> red
+  ctx.strokeStyle = `hsl(${hue} 100% 60%)`;
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(x, y, R, -Math.PI / 2, -Math.PI / 2 + p01 * Math.PI * 2);
+  ctx.stroke();
+  // direction arrow
+  const len = 60 + p01 * 70;
+  const ax = x + Math.cos(dirAng) * len, ay = y + Math.sin(dirAng) * len;
+  ctx.strokeStyle = `hsl(${hue} 100% 70%)`;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([4, 5]);
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ax, ay); ctx.stroke();
+  ctx.setLineDash([]);
+  // arrowhead
+  const ah = 10;
+  ctx.beginPath();
+  ctx.moveTo(ax, ay);
+  ctx.lineTo(ax - Math.cos(dirAng - 0.4) * ah, ay - Math.sin(dirAng - 0.4) * ah);
+  ctx.lineTo(ax - Math.cos(dirAng + 0.4) * ah, ay - Math.sin(dirAng + 0.4) * ah);
+  ctx.closePath();
+  ctx.fillStyle = `hsl(${hue} 100% 70%)`;
+  ctx.fill();
+  // angle + power readout
+  const deg = ((dirAng * 180 / Math.PI) % 360 + 360) % 360;
+  ctx.fillStyle = '#eaffff';
+  ctx.font = '12px "Courier New", monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(`${deg.toFixed(0)}°  ${Math.round(p01 * 100)}%`, x, y + R + 18);
+  ctx.restore();
+}
+
+function render(t) {
+  ctx.clearRect(0, 0, VW, VH);
+  ctx.save();
+  // camera shake
+  if (state.shake.mag > 0 && state.shake.t > 0) {
+    const k = state.shake.mag * (state.shake.t / state.shake.decay);
+    ctx.translate((Math.random() - 0.5) * k, (Math.random() - 0.5) * k);
+  }
+  drawStarfield(t);
+  const c = getCourse(state.holeIndex);
+  // gravity rings + bodies
+  for (const b of c.bodies) {
+    const live = bodyLivePosition(b, state.simTime);
+    drawGravityRings(b, live, t);
+  }
+  drawPortal(c, t);
+  for (const b of c.bodies) {
+    const live = bodyLivePosition(b, state.simTime);
+    drawBody(b, live, t);
+  }
+  drawPad(c, t);
+  drawTrail();
+  drawParticles();
+  drawPredictedPath();
+  if (!state.flying) drawProbe(state.probe.x, state.probe.y, t, false);
+  else drawProbe(state.probe.x, state.probe.y, t, true);
+  drawPowerGauge();
+  ctx.restore();
+}
+
+// =====================================================================
+//  MAIN LOOP — fixed timestep + accumulator
+// =====================================================================
+let lastTime = performance.now();
+let accumulator = 0;
+function frame(nowMs) {
+  let dtReal = (nowMs - lastTime) / 1000;
+  lastTime = nowMs;
+  if (dtReal > 0.25) dtReal = 0.25; // clamp big gaps (tab switch)
+
+  if (state.screen === 'play' && state.flying) {
+    accumulator += dtReal;
+    while (accumulator >= FIXED_DT) {
+      const bodies = activeBodies(state.simTime);
+      stepProbe(state.probe, bodies, FIXED_DT);
+      state.simTime += FIXED_DT;
+      // exhaust
+      if (Math.hypot(state.probe.vx, state.probe.vy) > 20) {
+        spawnExhaust(state.probe.x, state.probe.y, state.probe.vx, state.probe.vy);
+      }
+      // collisions
+      const result = checkCollisions();
+      if (result) {
+        onShotEnd(result);
+        accumulator = 0;
+        break;
+      }
+      accumulator -= FIXED_DT;
+    }
+  }
+  // update fx always
+  updateFX(dtReal);
+  render(state.simTime + (state.screen === 'play' ? 0 : nowMs / 1000));
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

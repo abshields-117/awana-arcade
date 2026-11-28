@@ -1,0 +1,9 @@
+# Awanacade dashboard and supplied arcade games
+
+The cabinet directory is `/arcade.html` (the normal `/` entry redirects there). Search by title, description, or controls, or select Bible stories, Arcade classics, Space, Creative, or Visual displays. Filtering is optional: the complete directory stays visible when JavaScript is disabled. The featured Noah links point to the same cabinets, not extra titles. Physical-game presenters and the archived terminal remain on their existing direct URLs.
+
+Five playable standalone HTML games were adapted from user-supplied `breakout.html`, `lunarlander.html`, `neon-vector-asteroids.html`, `orbital_golf.html`, and `pong.html`. The supplied `orbital_golf_endless.js` is already embedded **verbatim** in the original Golf HTML; it is not loaded a second time. These are secular arcade/space games, not Scripture lessons. New adaptations add an Arcade Menu link and storage fallback, and repair Pong collision/scoring, improve canvas sizing, and add Lander touch controls. No external runtime assets or network calls are needed.
+
+Controls: Breakout uses keyboard/mouse/touch; Pong uses pointer or touch drag; Lunar Lander uses W/A/D or arrows (on-screen controls on small touch screens); Neon Vector Asteroids uses WASD/arrows, Space and Shift/right-click; Orbital Golf uses mouse/touch drag and R to reset a shot. For installed Chromebooks, launch through the HTTPS PWA. Local HTML can also be opened in Chrome with Ctrl+O; the storage fallback handles restricted file origins.
+
+To verify locally: `node --test tests/*.test.cjs` and, with a local server on port 8765 and Playwright installed, `node tests/dashboard-browser.cjs`. GitHub Actions runs both. The service worker precaches the new files and supports never-visited versioned offline URLs. Source credits: original game files supplied by the user; adapted here for Awanacade.
