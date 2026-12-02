@@ -15,7 +15,7 @@ test('the archived mission and display remain directly available without a hub t
  assert.match(terminal,/RUN FLOOD\.EXE/);
  assert.match(terminal,/js\/terminal-missions\.js/);
  assert.match(screen,/id="morMode"/);
- assert.match(sw,/awanacade-v31/);
+ assert.match(sw,/awanacade-v32/);
  for(const file of ['./index.html','./arcade.html','./terminal.html','./js/terminal-missions.js'])assert.ok(sw.includes(`'${file}'`),file);
  assert.match(sw,/ignoreSearch:\s*true/);
 });

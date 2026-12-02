@@ -144,88 +144,31 @@
     }
 
 
-    /* Featured Week 4 Game Hero Banner */
-    .featured-hero {
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(5, 26, 13, 0.85));
-      border: 2px solid #10b981;
-      border-radius: 16px;
-      padding: 30px;
-      margin-bottom: 40px;
-      display: flex;
-      flex-direction: row;
-      align-items: center;
-      justify-content: space-between;
-      gap: 30px;
-      box-shadow: 0 10px 35px rgba(16, 185, 129, 0.25);
-      position: relative;
-      overflow: hidden;
-    }
-    .featured-hero::before {
-      content: 'NEW LEVELS';
-      position: absolute;
-      top: 15px;
-      right: -35px;
-      background: var(--gold);
-      color: #000;
-      font-family: 'Press Start 2P', monospace;
-      font-size: 10px;
-      padding: 6px 40px;
-      transform: rotate(45deg);
-      font-weight: 900;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.5);
-    }
-    .featured-content {
-      max-width: 750px;
-    }
-    .featured-tag {
-      font-family: 'Press Start 2P', monospace;
-      font-size: 11px;
-      color: #6ee7b7;
-      margin-bottom: 10px;
-      letter-spacing: 1px;
-    }
-    .featured-title {
-      font-family: 'Press Start 2P', monospace;
-      font-size: clamp(20px, 3vw, 28px);
-      color: #fff;
-      margin-bottom: 12px;
-      text-shadow: 0 0 15px #10b981;
-    }
-    .featured-desc {
-      font-size: 16px;
-      color: #d1fae5;
-      line-height: 1.6;
-      margin-bottom: 20px;
-    }
-    .featured-meta {
-      display: flex;
-      gap: 20px;
-      margin-bottom: 24px;
-      font-size: 13px;
-      color: var(--gold);
-      flex-wrap: wrap;
-    }
-    .btn-launch-hero {
-      background: linear-gradient(135deg, #10b981, #059669);
-      color: #fff;
-      border: none;
-      padding: 14px 32px;
-      font-family: 'Press Start 2P', monospace;
-      font-size: 14px;
-      border-radius: 10px;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      box-shadow: 0 4px 20px rgba(16, 185, 129, 0.6);
-      transition: all 0.2s;
-    }
-    .btn-launch-hero:hover {
-      transform: scale(1.03);
-      box-shadow: 0 6px 25px rgba(16, 185, 129, 0.9);
-      background: linear-gradient(135deg, #34d399, #10b981);
-    }
+    /* This week's featured cabinets: one visible slide, four direct game links. */
+    .highlights { margin-bottom: 40px; border: 2px solid #38bdf8; border-radius: 16px; overflow: hidden; background: #101b30; box-shadow: 0 10px 35px rgba(0,240,255,.2); }
+    .highlight-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 20px; background: #0d1627; border-bottom: 1px solid rgba(0,240,255,.3); }
+    .highlight-header h2 { font: 700 13px 'Press Start 2P',monospace; color: var(--gold); letter-spacing: .04em; }
+    .highlight-controls { display: flex; align-items: center; gap: 8px; }
+    .highlight-controls button { min-width: 44px; min-height: 44px; cursor: pointer; border: 1px solid var(--cyan); border-radius: 8px; background: #132840; color: white; font: 700 16px monospace; }
+    .highlight-controls button:hover,.highlight-controls button:focus-visible { background: #175475; outline: 2px solid var(--gold); outline-offset: 2px; }
+    .highlight-count { color: #d1e5f2; font: 700 12px monospace; white-space: nowrap; }
+    .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    .highlight-viewport { overflow: hidden; }
+    .highlight-track { display: flex; transition: transform .5s ease; will-change: transform; }
+    .highlight-slide { flex: 0 0 100%; min-width: 0; min-height: 258px; padding: 26px clamp(18px,4vw,48px); display: grid; grid-template-columns: minmax(0,1fr) 150px; gap: 24px; align-items: center; background: radial-gradient(circle at 86% 45%,var(--glow),transparent 35%), linear-gradient(135deg,#132039,#101426); border-top: 3px solid var(--slide-accent); }
+    .highlight-copy { min-width: 0; }
+    .highlight-kicker { color: var(--slide-accent); font: 700 11px monospace; letter-spacing: .15em; text-transform: uppercase; margin-bottom: 10px; }
+    .highlight-slide h3 { color: white; font: 700 clamp(18px,2.6vw,29px)/1.4 'Press Start 2P',monospace; text-shadow: 0 0 20px var(--glow); margin-bottom: 12px; }
+    .highlight-slide p { color: #e0e8f3; font-size: 15px; line-height: 1.55; margin-bottom: 16px; max-width: 700px; }
+    .highlight-art { font-size: clamp(70px,9vw,116px); text-align: center; filter: drop-shadow(0 0 22px var(--glow)); }
+    .highlight-play { display: inline-flex; align-items: center; min-height: 46px; padding: 12px 18px; border-radius: 9px; color: #0c1523; background: var(--slide-accent); text-decoration: none; font: 700 12px 'Press Start 2P',monospace; }
+    .highlight-play:hover,.highlight-play:focus-visible { background: white; outline: 2px solid var(--gold); outline-offset: 2px; }
+    .highlight-dots { display: flex; justify-content: center; gap: 10px; padding: 12px; background: #0d1627; }
+    .highlight-dots button { width: 38px; height: 18px; border: 1px solid #5d859a; border-radius: 12px; background: #273950; cursor: pointer; }
+    .highlight-dots button[aria-current="true"] { background: var(--cyan); border-color: white; box-shadow: 0 0 12px var(--cyan); }
+    .highlight-dots button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    @media (max-width: 650px) { .highlight-slide { grid-template-columns: 1fr; gap: 0; padding: 20px 18px; min-height: 285px; } .highlight-art { display: none; } .highlight-slide p { font-size: 14px; } .highlight-slide h3 { font-size: 18px; } .highlight-header { padding: 12px; } .highlight-header h2 { font-size: 11px; } }
+    @media (prefers-reduced-motion: reduce) { .highlight-track { transition: none; } }
 
 
     /* Section Title */
@@ -364,7 +307,7 @@
 
     .section-header { flex-wrap: wrap; gap: 16px; }
     .section-title { line-height: 1.5; }
-    @media (max-width: 500px) { header {position:relative;} .featured-hero {padding:24px 16px;} .btn-launch-hero {padding:14px;font-size:12px;} }
+    @media (max-width: 500px) { header {position:relative;} }
     /* Neon cabinet blocks: visual browsing plus the searchable directory. */
     :is(#arcade-games,#theme-displays).arcade-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 20px; align-items: stretch; }
     :is(#arcade-games,#theme-displays) .game-card { min-width:0; padding:22px; }
@@ -388,7 +331,7 @@
     .catalog-tools input {flex:1; min-width:170px;}
     .catalog-tools select {max-width:100%;}
     .catalog-note,#search-results {color:#c7d8e6;font-size:13px;line-height:1.5;margin:8px 0 14px;}
-    @media(max-width:760px){.featured-hero{display:none;} .container{padding:20px 12px;} :is(#arcade-games,#theme-displays).arcade-grid{gap:16px;} :is(#arcade-games,#theme-displays) .game-card{padding:18px;} .theme-shelf{padding:18px 12px;} }
+    @media(max-width:760px){.container{padding:20px 12px;} :is(#arcade-games,#theme-displays).arcade-grid{gap:16px;} :is(#arcade-games,#theme-displays) .game-card{padding:18px;} .theme-shelf{padding:18px 12px;} }
     /* Footer */
     footer {
       text-align: center;
@@ -400,12 +343,6 @@
     }
 
 
-    @media (max-width: 900px) {
-      .featured-hero {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-    }
   </style>
 </head>
 <body>
@@ -430,20 +367,41 @@
   <div class="container">
 
 
-    <!-- NOAH'S ARK SPOTLIGHT -->
-    <div class="featured-hero" style="background: linear-gradient(135deg, rgba(14, 165, 233, 0.25), rgba(3, 105, 161, 0.85)); border-color: #38bdf8; box-shadow: 0 10px 40px rgba(14, 165, 233, 0.35);">
-      <div class="featured-content">
-        <div class="featured-tag" style="background:#facc15; color:#0f172a;">★ WEEK 10 DUAL SPOTLIGHT ★</div>
-        <h2 class="featured-title" style="color:#38bdf8; text-shadow: 0 0 20px rgba(56, 189, 248, 0.8);">🌊 NOAH'S ARK: DELUGE EXPEDITION</h2>
-        <div class="featured-meta"><span>Genesis 6:9 &bull; Eden Recreated on the Waters</span><span>2 Connected Adventures</span></div>
-        <p class="featured-desc">Experience the great flood from two perspectives! Dodge torrential downpours on the ground in <strong>Raindrop Rush</strong>, or take the helm in the newly rebalanced <strong>Deluge Navigator</strong>. Enjoy gentler steering, clear hazard warnings, animal rescues, pitch shields, and a bigger cinematic sea!</p>
-        <div style="display:flex; gap:14px; flex-wrap:wrap;">
-          <a href="games/ark_deluge_physics.html?v=3" class="btn-launch-hero" style="background: linear-gradient(135deg, #0284c7, #0369a1); box-shadow: 0 4px 20px rgba(14, 165, 233, 0.7);" onclick="playLaunchSound()">▶ LAUNCH ARK NAVIGATOR (REBALANCED!)</a>
-          <a href="games/noah_raindrop_rush.html?v=2" class="btn-launch-hero" style="background: linear-gradient(135deg, #38bdf8, #0284c7); box-shadow: 0 4px 20px rgba(56, 189, 248, 0.6);" onclick="playLaunchSound()">▶ PLAY RAINDROP RUSH</a>
+    <!-- THIS WEEK HIGHLIGHTS -->
+    <section class="highlights" id="weekly-highlights" aria-label="This week's featured games" aria-roledescription="carousel">
+      <div class="highlight-header">
+        <h2>✦ THIS WEEK'S HIGHLIGHTS</h2>
+        <div class="highlight-controls">
+          <button id="highlight-prev" type="button" aria-label="Previous featured game">‹</button>
+          <span class="highlight-count" id="highlight-count">1 / 4</span><span id="highlight-announcement" class="sr-only" aria-live="polite"></span>
+          <button id="highlight-next" type="button" aria-label="Next featured game">›</button>
+          <button id="highlight-pause" type="button" aria-label="Pause featured game rotation" aria-pressed="false">Ⅱ</button>
         </div>
       </div>
-      <div aria-hidden="true" style="font-size:90px; filter: drop-shadow(0 0 15px rgba(56,189,248,0.6));">🚢</div>
-    </div>
+      <div class="highlight-viewport">
+        <div class="highlight-track" id="highlight-track" aria-live="off">
+          <article class="highlight-slide" aria-label="1 of 4: Neon Pong" style="--slide-accent:#70f7e1;--glow:rgba(0,240,255,.35)">
+            <div class="highlight-copy"><div class="highlight-kicker">🏓 TWO PADDLES · ONE MORE ROUND</div><h3>NEON PONG</h3><p>Rally against the computer in a glowing arcade classic. Simple to learn, hard to put down.</p><a class="highlight-play" href="games/pong.html?v=1" onclick="playLaunchSound()">▶ PLAY NEON PONG</a></div><div class="highlight-art" aria-hidden="true">🏓</div>
+          </article>
+          <article class="highlight-slide" aria-label="2 of 4: ASCII Lunar Lander" style="--slide-accent:#ffe49a;--glow:rgba(255,215,0,.3)">
+            <div class="highlight-copy"><div class="highlight-kicker">🌙 ONE SMALL LANDING</div><h3>ASCII LUNAR LANDER</h3><p>Manage your fuel, steady the craft, and touch down gently on the moon in this retro space challenge.</p><a class="highlight-play" href="games/lunarlander.html?v=1" onclick="playLaunchSound()">▶ LAND THE CRAFT</a></div><div class="highlight-art" aria-hidden="true">🌙</div>
+          </article>
+          <article class="highlight-slide" aria-label="3 of 4: Neon Vector Asteroids" style="--slide-accent:#ffa9d0;--glow:rgba(255,0,127,.3)">
+            <div class="highlight-copy"><div class="highlight-kicker">☄️ PILOT THE NEON VOID</div><h3>NEON VECTOR ASTEROIDS</h3><p>Rotate, thrust, and blast through drifting asteroid fields in a brilliant vector-space arena.</p><a class="highlight-play" href="games/neon-vector-asteroids.html?v=1" onclick="playLaunchSound()">▶ BLAST OFF</a></div><div class="highlight-art" aria-hidden="true">☄️</div>
+          </article>
+          <article class="highlight-slide" aria-label="4 of 4: Path of Hallows" style="--slide-accent:#e9c4ff;--glow:rgba(168,85,247,.36)">
+            <div class="highlight-copy"><div class="highlight-kicker">🌙 A YOUNG CREATOR'S NEW CHAPTER</div><h3>PATH OF HALLOWS</h3><p>Escape the old gate, then enter a watching forest, cross a broken bridge, and face five new waves.</p><a class="highlight-play" href="games/path_of_hallows.html?v=11" onclick="playLaunchSound()">▶ EXPLORE THE NEW CHAPTER</a></div><div class="highlight-art" aria-hidden="true">👁️</div>
+          </article>
+        </div>
+      </div>
+      <div class="highlight-dots" aria-label="Choose featured game">
+        <button type="button" aria-label="Show Neon Pong" aria-current="true"></button>
+        <button type="button" aria-label="Show ASCII Lunar Lander"></button>
+        <button type="button" aria-label="Show Neon Vector Asteroids"></button>
+        <button type="button" aria-label="Show Path of Hallows"></button>
+      </div>
+      <noscript><p class="catalog-note">Featured games: <a href="games/pong.html?v=1">Neon Pong</a> · <a href="games/lunarlander.html?v=1">ASCII Lunar Lander</a> · <a href="games/neon-vector-asteroids.html?v=1">Neon Vector Asteroids</a> · <a href="games/path_of_hallows.html?v=11">Path of Hallows</a></p></noscript>
+    </section>
 
 
     <!-- ARCADE CABINET GAME SELECT -->
@@ -901,6 +859,54 @@
 
 
   <script>
+    // Rotate four independent, versioned cabinet links without changing game counts.
+    (() => {
+      const carousel = document.getElementById('weekly-highlights');
+      const track = document.getElementById('highlight-track');
+      const slides = [...track.querySelectorAll('.highlight-slide')];
+      const dots = [...carousel.querySelectorAll('.highlight-dots button')];
+      const counter = document.getElementById('highlight-count');
+      const announcement = document.getElementById('highlight-announcement');
+      const pauseButton = document.getElementById('highlight-pause');
+      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+      let current = 0, paused = reducedMotion.matches, hovering = false, focused = false, lastInteraction = Date.now();
+      function render(manual = false) {
+        track.style.transform = `translateX(-${current * 100}%)`;
+        slides.forEach((slide, index) => {
+          slide.setAttribute('aria-hidden', String(index !== current));
+          slide.inert = index !== current;
+          slide.querySelector('a').tabIndex = index === current ? 0 : -1;
+        });
+        dots.forEach((dot, index) => dot.setAttribute('aria-current', String(index === current)));
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        if (manual) announcement.textContent = `${slides[current].querySelector('h3').textContent}, ${current + 1} of ${slides.length}`;
+      }
+      function show(index) { current = (index + slides.length) % slides.length; lastInteraction = Date.now(); render(true); }
+      function updatePause() {
+        pauseButton.setAttribute('aria-pressed', String(paused));
+        pauseButton.setAttribute('aria-label', paused ? 'Play featured game rotation' : 'Pause featured game rotation');
+        pauseButton.textContent = paused ? '▶' : 'Ⅱ';
+        pauseButton.disabled = reducedMotion.matches;
+        if (reducedMotion.matches) pauseButton.setAttribute('aria-label', 'Automatic rotation disabled for reduced motion');
+      }
+      document.getElementById('highlight-prev').addEventListener('click', () => show(current - 1));
+      document.getElementById('highlight-next').addEventListener('click', () => show(current + 1));
+      dots.forEach((dot, index) => dot.addEventListener('click', () => show(index)));
+      pauseButton.addEventListener('click', () => { paused = !paused; lastInteraction = Date.now(); updatePause(); });
+      carousel.addEventListener('mouseenter', () => { hovering = true; });
+      carousel.addEventListener('mouseleave', () => { hovering = false; lastInteraction = Date.now(); });
+      carousel.addEventListener('focusin', () => { focused = true; });
+      carousel.addEventListener('focusout', () => { focused = carousel.contains(document.activeElement); lastInteraction = Date.now(); });
+      reducedMotion.addEventListener('change', () => { paused = reducedMotion.matches; lastInteraction = Date.now(); updatePause(); });
+      render(); updatePause();
+      setInterval(() => {
+        if (!paused && !reducedMotion.matches && !hovering && !focused && !document.hidden && Date.now() - lastInteraction >= 6500) {
+          current = (current + 1) % slides.length;
+          lastInteraction = Date.now();
+          render();
+        }
+      }, 500);
+    })();
     const gameCards = [...document.querySelectorAll('#arcade-games .game-card')];
     const themeCards = [...document.querySelectorAll('#theme-displays .game-card')];
     const uniqueGames = new Set(gameCards.map(card => card.querySelector('a.btn-play').getAttribute('href').split('?')[0]));
