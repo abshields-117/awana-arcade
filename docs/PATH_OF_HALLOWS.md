@@ -1,10 +1,10 @@
 # Path of Hallows
 
-A standalone, fictional single-player side-scroller based on a young creator's graveyard adventure design. The original photo is **not** included. No chapter two or note signature has been invented.
+A standalone, fictional single-player side-scroller based on a young creator's graveyard adventure design. The original and newer design photos are **not** included. The creator is not named or attributed beyond the original wording.
 
 ## Play
 
-`games/path_of_hallows.html?v=10` (also runs as a local HTML file).
+`games/path_of_hallows.html?v=11` (also runs as a local HTML file).
 
 - A/D or left/right arrows: run.
 - W, up arrow or Space: jump (release before the next jump).
@@ -18,6 +18,8 @@ A standalone, fictional single-player side-scroller based on a young creator's g
 - Each section has an in-session checkpoint. Defeat restores that section's starting score and all five hearts. No duplicate-score farming from retries.
 - The fifth gate opens the unsigned warning. Reading freezes gameplay and audio; Continue explicitly starts the chase.
 - Four-second descending-ghost head start, then a brisker 230-unit/s ghost (up from 205); permanent gold spike markers, generous jump arc, old-gate fade and `TO BE CONTINUED…`. Ghost contact retries the chase, not the graveyard. Sword does not damage the ghost.
+- `TO BE CONTINUED…` remains the original ending, with an optional **Continue through the forest** button. The added chapter reads the three hand drawings as: a watching forest with ghost, square stone guardian, eye motifs and a marked trap; a narrow stone passage with eyes and stone guardians; then a `Wake up / Go outside` bridge over water, five outdoor combat waves, and a giant eye that fades to an all-white epilogue. The calling soul is deliberately unnamed. The exact identity and story wording in the drawings were ambiguous; no named character or resolved rescue has been invented.
+- New scenes use the same heroes, sword, five hearts, touch/keyboard controls, mercy, checkpoints and score. Forest trap and bridge gap are marked jumps; every passage guardian must be defeated before the exit opens. Each outdoor wave clears before the next begins; the fifth includes the giant eye. The epilogue offers replay/character selection.
 - Checkpoints are in memory, not saved across reloads. Only best score and reduced-motion preference persist; blocked storage falls back to session memory. Sound defaults off.
 
 ## Verification
@@ -33,7 +35,9 @@ ARCADE_URL=https://awana-arcade.vercel.app NODE_PATH=/path/to/test-tools/node_mo
 
 `ARTIFACT_DIR` selects screenshot output. CI installs pinned Playwright, runs the Node suite and real Chromium route, and uploads screenshot artifacts.
 
-Local acceptance before publication: **38/38 Node tests** (29 existing + 9 Hallows tests). Chromium completed a real-time Steven route using only keyboard events: **57.485 seconds**, **49 candy corn**, **five hearts**, **zero retries**, all five sections plus chase and ending. That timing starts after the entrance input/audio checks, not at initial navigation. Combat policy faces nearby enemies and attacks; chase policy jumps at visible spike locations. It does not teleport or change game state.
+Historical original-release acceptance: **38/38 Node tests** (29 existing + 9 Hallows tests). Chromium completed a real-time Steven route using only keyboard events: **57.485 seconds**, **49 candy corn**, **five hearts**, **zero retries**, all five sections plus chase and ending. That timing starts after the entrance input/audio checks, not at initial navigation. Combat policy faces nearby enemies and attacks; chase policy jumps at visible spike locations. It does not teleport or change game state. This is historical, not a claim about the new chapter.
+
+New chapter verification: `node --test tests/hallows.test.cjs tests/hallows-chapter.test.cjs`; the focused chapter test routes each of the four heroes through all three scenes and five waves using only fixed-step input, with zero retries. The local Chromium route reached the original ending, clicked Continue, and reached the white ending via the same input/physics path. Publication and cache/hub URL refresh are reserved for the parent release task.
 
 Additional Chromium routes for all four heroes use only the same physics input method (accelerated simulation, not real-time keyboard playthroughs). All finished with five hearts and zero retries. Unit tests intentionally arrange states to isolate abilities, critical thresholds and checkpoint edge cases; these are not described as playthroughs.
 

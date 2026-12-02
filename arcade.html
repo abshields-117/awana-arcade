@@ -11,6 +11,7 @@
   <style>
     /* System monospace fonts keep the hub dependency-free offline. */
 
+
     :root {
       --bg: #0b0f19;
       --card-bg: rgba(18, 26, 43, 0.85);
@@ -22,6 +23,7 @@
       --text: #e2e8f0;
     }
 
+
     * {
       box-sizing: border-box;
       margin: 0;
@@ -29,6 +31,7 @@
       user-select: none;
       -webkit-user-select: none;
     }
+
 
     body {
       background-color: var(--bg);
@@ -42,6 +45,7 @@
       overflow-x: hidden;
       padding-bottom: 60px;
     }
+
 
     /* CRT Scanlines Overlay */
     .scanlines {
@@ -61,6 +65,7 @@
       display: none;
     }
 
+
     /* Header & Arcade Marquee */
     header {
       padding: 30px 20px 20px 20px;
@@ -73,6 +78,7 @@
       z-index: 1000;
       box-shadow: 0 4px 30px rgba(0, 240, 255, 0.15);
     }
+
 
     .marquee {
       display: inline-block;
@@ -89,6 +95,7 @@
       margin-bottom: 10px;
     }
 
+
     .sub-marquee {
       font-size: clamp(12px, 2vw, 15px);
       color: var(--gold);
@@ -97,6 +104,7 @@
       font-weight: 700;
     }
 
+
     .header-controls {
       display: flex;
       justify-content: center;
@@ -104,6 +112,7 @@
       margin-top: 15px;
       flex-wrap: wrap;
     }
+
 
     .btn-pill {
       background: rgba(0, 240, 255, 0.1);
@@ -126,12 +135,14 @@
       box-shadow: 0 0 15px var(--cyan);
     }
 
+
     /* Container */
     .container {
       max-width: 1400px;
       margin: 0 auto;
       padding: 30px 20px;
     }
+
 
     /* Featured Week 4 Game Hero Banner */
     .featured-hero {
@@ -216,6 +227,7 @@
       background: linear-gradient(135deg, #34d399, #10b981);
     }
 
+
     /* Section Title */
     .section-header {
       display: flex;
@@ -234,12 +246,14 @@
       gap: 12px;
     }
 
+
     /* Game Cards Grid */
     .arcade-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
       gap: 25px;
     }
+
 
     .game-card {
       background: var(--card-bg);
@@ -261,6 +275,7 @@
       box-shadow: 0 12px 35px rgba(0, 240, 255, 0.3);
     }
 
+
     .card-top {
       display: flex;
       justify-content: space-between;
@@ -281,9 +296,11 @@
     .badge-explore { background: rgba(255, 215, 0, 0.25); color: #ffd700; border: 1px solid #ffd700; }
     .badge-screen  { background: rgba(168, 85, 247, 0.25); color: #c084fc; border: 1px solid #c084fc; }
 
+
     .game-icon {
       font-size: 32px;
     }
+
 
     .game-name {
       font-family: 'Press Start 2P', monospace;
@@ -293,12 +310,14 @@
       line-height: 1.4;
     }
 
+
     .game-scripture {
       font-size: 12px;
       color: var(--gold);
       margin-bottom: 12px;
       font-weight: 700;
     }
+
 
     .game-desc {
       font-size: 14px;
@@ -307,6 +326,7 @@
       margin-bottom: 20px;
       flex-grow: 1;
     }
+
 
     .controls-hint {
       background: rgba(0, 0, 0, 0.35);
@@ -319,6 +339,7 @@
       align-items: center;
       gap: 6px;
     }
+
 
     .btn-play {
       background: linear-gradient(135deg, var(--cyan), #0284c7);
@@ -340,27 +361,34 @@
       box-shadow: 0 0 20px var(--cyan);
     }
 
+
     .section-header { flex-wrap: wrap; gap: 16px; }
     .section-title { line-height: 1.5; }
     @media (max-width: 500px) { header {position:relative;} .featured-hero {padding:24px 16px;} .btn-launch-hero {padding:14px;font-size:12px;} }
     /* Neon cabinet blocks: visual browsing plus the searchable directory. */
-    #arcade-games.arcade-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 20px; align-items: stretch; }
-    #arcade-games .game-card { min-width:0; padding:22px; }
-    #arcade-games .game-card[hidden] {display:none;}
-    #arcade-games .card-top { min-height:54px; align-items:center; }
-    #arcade-games .game-icon {display:inline-grid; place-items:center; width:64px; height:64px; flex:0 0 64px; border:1px solid currentColor; border-radius:14px; background:rgba(0,240,255,.08); font-size:38px; line-height:1; text-shadow:0 0 18px currentColor; box-shadow:inset 0 0 18px rgba(0,240,255,.08),0 0 16px rgba(0,240,255,.14);}
-    #arcade-games .genre-badge { max-width:calc(100% - 72px); line-height:1.35; }
-    #arcade-games .game-name {overflow-wrap:anywhere;}
-    #arcade-games .game-desc {color:#d2dceb; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; flex-grow:0;}
-    #arcade-games .card-tags {display:none;}
-    #arcade-games .controls-hint {margin-top:auto; line-height:1.4;}
-    #arcade-games .btn-play {display:block; min-height:44px; align-content:center;}
+    :is(#arcade-games,#theme-displays).arcade-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 20px; align-items: stretch; }
+    :is(#arcade-games,#theme-displays) .game-card { min-width:0; padding:22px; }
+    :is(#arcade-games,#theme-displays) .game-card[hidden] {display:none;}
+    :is(#arcade-games,#theme-displays) .card-top { min-height:54px; align-items:center; }
+    :is(#arcade-games,#theme-displays) .game-icon {display:inline-grid; place-items:center; width:64px; height:64px; flex:0 0 64px; border:1px solid currentColor; border-radius:14px; background:rgba(0,240,255,.08); font-size:38px; line-height:1; text-shadow:0 0 18px currentColor; box-shadow:inset 0 0 18px rgba(0,240,255,.08),0 0 16px rgba(0,240,255,.14);}
+    :is(#arcade-games,#theme-displays) .genre-badge { max-width:calc(100% - 72px); line-height:1.35; }
+    :is(#arcade-games,#theme-displays) .game-name {overflow-wrap:anywhere;}
+    :is(#arcade-games,#theme-displays) .game-desc {color:#d2dceb; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; flex-grow:0;}
+    :is(#arcade-games,#theme-displays) .card-tags {display:none;}
+    :is(#arcade-games,#theme-displays) .controls-hint {margin-top:auto; line-height:1.4;}
+    :is(#arcade-games,#theme-displays) .btn-play {display:block; min-height:44px; align-content:center;}
+    .theme-shelf {margin-top:48px; padding:24px; border:1px solid rgba(192,132,252,.5); border-radius:16px; background:linear-gradient(145deg,rgba(90,34,125,.19),rgba(12,23,42,.85));}
+    .theme-shelf .section-title,.theme-shelf .shelf-count {color:#e9c6ff;}
+    .shelf-count {font-size:12px; font-weight:bold; letter-spacing:.04em;}
+    .theme-shelf .btn-play {background:linear-gradient(135deg,#d8b4fe,#7c3aed); color:#160e28;}
+    .theme-shelf .catalog-note {margin:0 0 22px;}
+    .theme-shelf[hidden],#games-heading[hidden],#arcade-games[hidden] {display:none;}
     .catalog-tools {display:flex; gap:12px; margin:0 0 10px; flex-wrap:wrap;}
     .catalog-tools input,.catalog-tools select {background:#101b2d;color:#fff;border:1px solid var(--cyan);border-radius:8px;padding:12px;font:14px monospace;min-height:44px;}
     .catalog-tools input {flex:1; min-width:170px;}
     .catalog-tools select {max-width:100%;}
     .catalog-note,#search-results {color:#c7d8e6;font-size:13px;line-height:1.5;margin:8px 0 14px;}
-    @media(max-width:760px){.featured-hero{display:none;} .container{padding:20px 12px;} #arcade-games.arcade-grid{gap:16px;} #arcade-games .game-card{padding:18px;} }
+    @media(max-width:760px){.featured-hero{display:none;} .container{padding:20px 12px;} :is(#arcade-games,#theme-displays).arcade-grid{gap:16px;} :is(#arcade-games,#theme-displays) .game-card{padding:18px;} .theme-shelf{padding:18px 12px;} }
     /* Footer */
     footer {
       text-align: center;
@@ -370,6 +398,7 @@
       border-top: 1px solid rgba(255,255,255,0.08);
       margin-top: 40px;
     }
+
 
     @media (max-width: 900px) {
       .featured-hero {
@@ -381,11 +410,14 @@
 </head>
 <body>
 
+
   <div class="scanlines" id="scanlinesOverlay"></div>
+
 
   <header>
     <div class="marquee">🕹️ AWANACADE 🕹️</div>
     <div class="sub-marquee">THE 80s/90s SOVEREIGN BIBLICAL ARCADE MACHINE • CHROMEBOOK OPTIMIZED</div>
+
 
     <div class="header-controls">
       <button class="btn-pill" onclick="playCoinChime()">🪙 INSERT COIN</button>
@@ -394,7 +426,9 @@
     </div>
   </header>
 
+
   <div class="container">
+
 
     <!-- NOAH'S ARK SPOTLIGHT -->
     <div class="featured-hero" style="background: linear-gradient(135deg, rgba(14, 165, 233, 0.25), rgba(3, 105, 161, 0.85)); border-color: #38bdf8; box-shadow: 0 10px 40px rgba(14, 165, 233, 0.35);">
@@ -411,19 +445,21 @@
       <div aria-hidden="true" style="font-size:90px; filter: drop-shadow(0 0 15px rgba(56,189,248,0.6));">🚢</div>
     </div>
 
+
     <!-- ARCADE CABINET GAME SELECT -->
-    <div class="section-header">
+    <div class="section-header" id="games-heading">
       <div class="section-title">
-        <span>🎮</span> ALL ARCADE CABINET GAMES
+        <span>🎮</span> PLAYABLE ARCADE GAMES
       </div>
       <div style="font-size: 13px; color: var(--cyan); font-weight: 700;">
-        <span id="playable-count">23 PLAYABLE GAMES • 3 VISUAL DISPLAYS</span>
+        <span id="playable-count">20 PLAYABLE GAMES • 6 THEMES</span>
       </div>
     </div>
 
+
     <div class="catalog-tools">
-      <input id="game-search" type="search" aria-label="Search arcade games" placeholder="⌕ SEARCH THE CABINETS…" autocomplete="off">
-      <select id="genre-filter" aria-label="Filter arcade games by category"><option value="all">All categories</option><option value="bible">Bible stories</option><option value="classics">Arcade classics</option><option value="space">Space</option><option value="creative">Creative</option><option value="displays">Visual displays</option></select>
+      <input id="game-search" type="search" aria-label="Search games and themes" placeholder="⌕ SEARCH GAMES &amp; THEMES…" autocomplete="off">
+      <select id="genre-filter" aria-label="Filter games and themes by category"><option value="all">All categories</option><option value="bible">Bible stories</option><option value="classics">Arcade classics</option><option value="space">Space</option><option value="creative">Creative</option><option value="themes">Themes &amp; living scenes</option></select>
     </div>
     <p class="catalog-note">Bible-inspired adventures sit alongside standalone secular arcade releases. The five newly supplied games have no Scripture theme; older space and creative games may reference biblical creation.</p>
     <p id="search-results" role="status" aria-live="polite"></p>
@@ -491,6 +527,7 @@
         </div>
       </div>
 
+
       <!-- Game: SUPER TETRA 16 - SNES Edition -->
       <div class="game-card" data-category="classics" style="border-color: #8b5cf6; box-shadow: 0 0 20px rgba(139, 92, 246, 0.4);">
         <div>
@@ -510,6 +547,7 @@
         </div>
       </div>
 
+
       <div class="game-card" data-category="bible">
         <div class="card-top"><span class="genre-badge badge-defense">GARDEN DEFENSE</span><span class="game-icon" aria-hidden="true">🌳</span></div>
         <h3 class="game-name">EDEN SENTINEL</h3>
@@ -519,27 +557,22 @@
         <a href="games/eden_sentinel_tds.html?v=3" class="btn-play" onclick="playLaunchSound()">PLAY EDEN SENTINEL</a>
       </div>
 
+
       <div class="game-card" data-category="creative" style="border-color:#d4b17c">
         <div><div class="card-top"><span class="genre-badge badge-explore">SIDE-SCROLLING ADVENTURE</span><span class="game-icon">🌙</span></div>
         <h3 class="game-name" style="color:#ffdda0">Path of Hallows</h3>
         <div class="game-scripture">A young creator’s original fictional adventure</div>
-        <p class="game-desc">Choose Steven, Dave, Rachel or Bob. Find your sword, collect candy corn and cross five moonlit graveyards. Then read the warning and run for the old gate! Gentle spooky fiction, not a Bible story; no jump scares.</p></div>
-        <div><div class="controls-hint">A/D or arrows • Space to jump • J/X sword • Touch controls</div><a href="games/path_of_hallows.html?v=10" class="btn-play" style="background:#ffd083;color:#282538" onclick="playLaunchSound()">PLAY PATH OF HALLOWS</a></div>
+        <p class="game-desc">A young creator's spooky adventure: cross five moonlit graveyards, escape the ghost, then continue into a watching forest, eye passage, broken bridge and five outdoor waves. Gentle fiction, not a Bible story.</p></div>
+        <div><div class="controls-hint">A/D or arrows • Space to jump • J/X sword • Touch controls</div><a href="games/path_of_hallows.html?v=11" class="btn-play" style="background:#ffd083;color:#282538" onclick="playLaunchSound()">PLAY PATH OF HALLOWS</a></div>
       </div>
 
-      <div class="game-card" data-category="displays" style="border-color:#38bdf8; box-shadow: 0 0 20px rgba(56, 189, 248, 0.35);">
-        <div><div class="card-top"><span class="genre-badge badge-screen" style="background:#38bdf8; color:#090d16; font-weight:900;">NEW! LIVING SCENE 🌊</span><span class="game-icon">🚢</span></div>
-        <h3 class="game-name" style="color:#7dd3fc;">NOAH'S ARK · DELUGE SCREENSAVER</h3><div class="game-scripture">Genesis 9:15 &bull; The Floating Eden &amp; Rainbow Covenant</div>
-        <p class="game-desc">A floating animated Ark on gentle ocean waves with daytime, storm, and radiant sunset rainbow skies. Features rotating classic comedy cartoons (The BBQ Smoker, The Far Side Unicorns, and Reverend Fun), funny dad jokes, and calming sensory modes.</p></div>
-        <div><div class="controls-hint">Fullscreen &bull; Pause &bull; Sensory Mode &bull; Cartoon Carousel</div><a href="games/noah_ark_screensaver.html?v=1" class="btn-play" style="background:#38bdf8; color:#090d16; font-weight:900;" onclick="playLaunchSound()">WATCH THE ARK</a></div>
-      </div>
 
-      <div class="game-card" data-category="displays" style="border-color:#91be9d">
-        <div><div class="card-top"><span class="genre-badge badge-screen">SILENT LIVING SCENES</span><span class="game-icon">🌿</span></div>
-        <h3 class="game-name">EDEN · A LIVING GARDEN</h3><div class="game-scripture">Creative visualization inspired by Genesis 2</div>
-        <p class="game-desc">A peaceful animated river garden with wandering animals, birds, butterflies and modestly clothed Adam and Eve. Randomized morning, orchard, meadow and evening scenes — imagined details, not Scripture.</p></div>
-        <div><div class="controls-hint">Fullscreen &bull; Pause &bull; Still / sensory mode &bull; Silent</div><a href="games/eden_screensaver.html?v=7" class="btn-play" onclick="playLaunchSound()">ENTER THE GARDEN</a></div>
-      </div>
+
+
+
+
+
+
       <!-- Game: Cherubim's Blade: Guardian of Eden -->
       <div class="game-card" data-category="bible" style="border-color: #f59e0b; box-shadow: 0 0 20px rgba(245, 158, 11, 0.4);">
         <div>
@@ -558,6 +591,7 @@
           <a href="games/flaming_sword_defense.html?v=7" class="btn-play" style="background: #f59e0b; color: #000;" onclick="playLaunchSound()">PLAY CHERUBIM'S BLADE</a>
         </div>
       </div>
+
 
       <!-- Game: Phantom Manor Mystery Adventure -->
       <div class="game-card" data-category="creative" style="border-color: #a78bfa; box-shadow: 0 0 20px rgba(167, 139, 250, 0.35);">
@@ -596,6 +630,7 @@
         </div>
       </div>
 
+
       <!-- New: Eden Guardians: Two Trees Tower Defense -->
       <div class="game-card" data-category="bible" style="border-color: #10b981;">
         <div>
@@ -614,6 +649,8 @@
           <a href="games/eden_two_trees_td.html" class="btn-play" onclick="playLaunchSound()">PLAY DEFENSE</a>
         </div>
       </div>
+
+
 
 
       <!-- Game 1: Cosmic Arcade Shooter -->
@@ -635,6 +672,7 @@
         </div>
       </div>
 
+
       <!-- Game 2: Cosmic Defender -->
       <div class="game-card" data-category="space">
         <div>
@@ -653,6 +691,7 @@
           <a href="games/cosmic_defender.html" class="btn-play" onclick="playLaunchSound()">PLAY GAME</a>
         </div>
       </div>
+
 
       <!-- Game 3: Star Navigator -->
       <div class="game-card" data-category="space">
@@ -673,6 +712,7 @@
         </div>
       </div>
 
+
       <!-- Game 4: Galaxy Architect -->
       <div class="game-card" data-category="space">
         <div>
@@ -692,62 +732,21 @@
         </div>
       </div>
 
+
       <!-- Game 5: Creation Architect -->
-      <div class="game-card" data-category="creative">
-        <div>
-          <div class="card-top">
-            <span class="genre-badge badge-sandbox">TACTILE BUILDER</span>
-            <span class="game-icon">🌍</span>
-          </div>
-          <h3 class="game-name">CREATION ARCHITECT</h3>
-          <div class="game-scripture">Genesis 1 &bull; The 6 Days of Creation</div>
-          <p class="game-desc">
-            Interactive day-by-day world creator! Populate light, seas, dry land, vegetation, sun & moon, marine life, and living creatures.
-          </p>
-        </div>
-        <div>
-          <div class="controls-hint">🖱️ Tap creation stamps onto the landscape</div>
-          <a href="games/creation_architect.html" class="btn-play" onclick="playLaunchSound()">PLAY GAME</a>
-        </div>
-      </div>
+
+
+
 
       <!-- Game 6: Garden Architect -->
-      <div class="game-card" data-category="creative">
-        <div>
-          <div class="card-top">
-            <span class="genre-badge badge-sandbox">GARDEN BUILDER</span>
-            <span class="game-icon">🌿</span>
-          </div>
-          <h3 class="game-name">GARDEN ARCHITECT</h3>
-          <div class="game-scripture">Genesis 2:8-10 &bull; Planting Eden</div>
-          <p class="game-desc">
-            Design the lush paradise of Eden! Route the four rivers (Pishon, Gihon, Tigris, Euphrates) and cultivate orchards of trees pleasing to the eye.
-          </p>
-        </div>
-        <div>
-          <div class="controls-hint">🖱️ Drag river paths & place fruit trees</div>
-          <a href="games/garden_architect.html" class="btn-play" onclick="playLaunchSound()">PLAY GAME</a>
-        </div>
-      </div>
+
+
+
 
       <!-- Game 7: Eden Explorer -->
-      <div class="game-card" data-category="bible">
-        <div>
-          <div class="card-top">
-            <span class="genre-badge badge-explore">ADVENTURE</span>
-            <span class="game-icon">🧭</span>
-          </div>
-          <h3 class="game-name">EDEN EXPLORER</h3>
-          <div class="game-scripture">Genesis 2:19-20 &bull; Naming the Animals</div>
-          <p class="game-desc">
-            Wander through the tranquil groves of Eden, observing animal pairs, learning their names, and uncovering hidden secret groves.
-          </p>
-        </div>
-        <div>
-          <div class="controls-hint">⌨️ WASD/Arrows to walk &bull; Tap to inspect</div>
-          <a href="games/eden_explorer.html" class="btn-play" onclick="playLaunchSound()">PLAY GAME</a>
-        </div>
-      </div>
+
+
+
 
       <!-- Game 8: Noah's Raindrop Rush -->
       <div class="game-card" data-category="bible">
@@ -768,8 +767,101 @@
         </div>
       </div>
 
+
       <!-- Game 9: Retro Screensaver -->
-      <div class="game-card" data-category="displays">
+
+
+
+
+      <div class="game-card" data-category="classics"><div class="card-top"><span class="genre-badge badge-explore">CLASSICS · NO SCRIPTURE THEME</span><span class="game-icon" aria-hidden="true">🧱</span></div><h3 class="game-name">BREAKOUT · LEVELS & POWER-UPS</h3><p class="game-desc">Bounce the ball through brick formations, collect power-ups, and clear levels. No Scripture theme.</p><div class="controls-hint">Keyboard · Mouse · Touch</div><a href="games/breakout.html?v=1" class="btn-play" onclick="playLaunchSound()">▶ PLAY GAME</a></div>
+      <div class="game-card" data-category="classics"><div class="card-top"><span class="genre-badge badge-explore">CLASSICS · NO SCRIPTURE THEME</span><span class="game-icon" aria-hidden="true">🏓</span></div><h3 class="game-name">NEON PONG</h3><p class="game-desc">Move your paddle to rally against the computer; race to seven points. No Scripture theme.</p><div class="controls-hint">Mouse · Touch</div><a href="games/pong.html?v=1" class="btn-play" onclick="playLaunchSound()">▶ PLAY GAME</a></div>
+      <div class="game-card" data-category="space"><div class="card-top"><span class="genre-badge badge-explore">SPACE · NO SCRIPTURE THEME</span><span class="game-icon" aria-hidden="true">🌙</span></div><h3 class="game-name">ASCII LUNAR LANDER</h3><p class="game-desc">Thrust and rotate to land gently on the pad without running out of fuel. No Scripture theme.</p><div class="controls-hint">Keyboard · Touch</div><a href="games/lunarlander.html?v=1" class="btn-play" onclick="playLaunchSound()">▶ PLAY GAME</a></div>
+      <div class="game-card" data-category="space"><div class="card-top"><span class="genre-badge badge-explore">SPACE · NO SCRIPTURE THEME</span><span class="game-icon" aria-hidden="true">☄️</span></div><h3 class="game-name">NEON VECTOR ASTEROIDS</h3><p class="game-desc">Rotate, thrust, and blast drifting asteroids in a neon space arena. No Scripture theme.</p><div class="controls-hint">Keyboard · Mouse</div><a href="games/neon-vector-asteroids.html?v=1" class="btn-play" onclick="playLaunchSound()">▶ PLAY GAME</a></div>
+      <div class="game-card" data-category="space"><div class="card-top"><span class="genre-badge badge-explore">SPACE · NO SCRIPTURE THEME</span><span class="game-icon" aria-hidden="true">🪐</span></div><h3 class="game-name">ORBITAL GOLF</h3><p class="game-desc">Pull back and release to curve a probe through gravity wells into the portal. No Scripture theme.</p><div class="controls-hint">Mouse · Touch · Keyboard</div><a href="games/orbital_golf.html?v=1" class="btn-play" onclick="playLaunchSound()">▶ PLAY GAME</a></div>
+    </div>
+
+
+    <section class="theme-shelf" aria-labelledby="themes-title">
+      <div class="section-header">
+        <h2 class="section-title" id="themes-title"><span aria-hidden="true">🌈</span> THEMES &amp; LIVING SCENES</h2>
+        <span class="shelf-count">6 INTERACTIVE ENVIRONMENTS · NOT ARCADE GAMES</span>
+      </div>
+      <p class="catalog-note">For the big screen, quiet discovery, or imaginative building. Open a scene without a score or race to finish.</p>
+      <div class="arcade-grid" id="theme-displays">
+        <div class="game-card" data-category="themes" style="border-color:#38bdf8; box-shadow: 0 0 20px rgba(56, 189, 248, 0.35);">
+        <div><div class="card-top"><span class="genre-badge badge-screen" style="background:#38bdf8; color:#090d16; font-weight:900;">NEW! LIVING SCENE 🌊</span><span class="game-icon">🚢</span></div>
+        <h3 class="game-name" style="color:#7dd3fc;">NOAH'S ARK · DELUGE SCREENSAVER</h3><div class="game-scripture">Genesis 9:15 &bull; The Floating Eden &amp; Rainbow Covenant</div>
+        <p class="game-desc">A floating animated Ark on gentle ocean waves with daytime, storm, and radiant sunset rainbow skies. Features rotating classic comedy cartoons (The BBQ Smoker, The Far Side Unicorns, and Reverend Fun), funny dad jokes, and calming sensory modes.</p></div>
+        <div><div class="controls-hint">Fullscreen &bull; Pause &bull; Sensory Mode &bull; Cartoon Carousel</div><a href="games/noah_ark_screensaver.html?v=1" class="btn-play" style="background:#38bdf8; color:#090d16; font-weight:900;" onclick="playLaunchSound()">WATCH THE ARK</a></div>
+      </div>
+
+
+        <div class="game-card" data-category="themes" style="border-color:#91be9d">
+        <div><div class="card-top"><span class="genre-badge badge-screen">SILENT LIVING SCENES</span><span class="game-icon">🌿</span></div>
+        <h3 class="game-name">EDEN · A LIVING GARDEN</h3><div class="game-scripture">Creative visualization inspired by Genesis 2</div>
+        <p class="game-desc">A peaceful animated river garden with wandering animals, birds, butterflies and modestly clothed Adam and Eve. Randomized morning, orchard, meadow and evening scenes — imagined details, not Scripture.</p></div>
+        <div><div class="controls-hint">Fullscreen &bull; Pause &bull; Still / sensory mode &bull; Silent</div><a href="games/eden_screensaver.html?v=7" class="btn-play" onclick="playLaunchSound()">ENTER THE GARDEN</a></div>
+      </div>
+
+
+        <div class="game-card" data-category="themes">
+        <div>
+          <div class="card-top">
+            <span class="genre-badge badge-sandbox">TACTILE BUILDER</span>
+            <span class="game-icon">🌍</span>
+          </div>
+          <h3 class="game-name">CREATION ARCHITECT</h3>
+          <div class="game-scripture">Genesis 1 &bull; The 6 Days of Creation</div>
+          <p class="game-desc">
+            Interactive day-by-day world creator! Populate light, seas, dry land, vegetation, sun & moon, marine life, and living creatures.
+          </p>
+        </div>
+        <div>
+          <div class="controls-hint">🖱️ Tap creation stamps onto the landscape</div>
+          <a href="games/creation_architect.html" class="btn-play" onclick="playLaunchSound()">OPEN THE THEME</a>
+        </div>
+      </div>
+
+
+        <div class="game-card" data-category="themes">
+        <div>
+          <div class="card-top">
+            <span class="genre-badge badge-sandbox">GARDEN BUILDER</span>
+            <span class="game-icon">🌿</span>
+          </div>
+          <h3 class="game-name">GARDEN ARCHITECT</h3>
+          <div class="game-scripture">Genesis 2:8-10 &bull; Planting Eden</div>
+          <p class="game-desc">
+            Design the lush paradise of Eden! Route the four rivers (Pishon, Gihon, Tigris, Euphrates) and cultivate orchards of trees pleasing to the eye.
+          </p>
+        </div>
+        <div>
+          <div class="controls-hint">🖱️ Drag river paths & place fruit trees</div>
+          <a href="games/garden_architect.html" class="btn-play" onclick="playLaunchSound()">OPEN THE THEME</a>
+        </div>
+      </div>
+
+
+        <div class="game-card" data-category="themes">
+        <div>
+          <div class="card-top">
+            <span class="genre-badge badge-explore">ADVENTURE</span>
+            <span class="game-icon">🧭</span>
+          </div>
+          <h3 class="game-name">EDEN EXPLORER</h3>
+          <div class="game-scripture">Genesis 2:19-20 &bull; Naming the Animals</div>
+          <p class="game-desc">
+            Wander through the tranquil groves of Eden, observing animal pairs, learning their names, and uncovering hidden secret groves.
+          </p>
+        </div>
+        <div>
+          <div class="controls-hint">⌨️ WASD/Arrows to walk &bull; Tap to inspect</div>
+          <a href="games/eden_explorer.html" class="btn-play" onclick="playLaunchSound()">OPEN THE THEME</a>
+        </div>
+      </div>
+
+
+        <div class="game-card" data-category="themes">
         <div>
           <div class="card-top">
             <span class="genre-badge badge-screen">BIG SCREEN VISUALS</span>
@@ -783,18 +875,13 @@
         </div>
         <div>
           <div class="controls-hint">⛶ Fullscreen &bull; Interactive ripple on click</div>
-          <a href="games/retro_screensaver.html?mode=retro&v=2" class="btn-play" onclick="playLaunchSound()">PLAY GAME</a>
+          <a href="games/retro_screensaver.html?mode=retro&v=2" class="btn-play" onclick="playLaunchSound()">OPEN THE THEME</a>
         </div>
       </div>
-
-      <div class="game-card" data-category="classics"><div class="card-top"><span class="genre-badge badge-explore">CLASSICS · NO SCRIPTURE THEME</span><span class="game-icon" aria-hidden="true">🧱</span></div><h3 class="game-name">BREAKOUT · LEVELS & POWER-UPS</h3><p class="game-desc">Bounce the ball through brick formations, collect power-ups, and clear levels. No Scripture theme.</p><div class="controls-hint">Keyboard · Mouse · Touch</div><a href="games/breakout.html?v=1" class="btn-play" onclick="playLaunchSound()">▶ PLAY GAME</a></div>
-      <div class="game-card" data-category="classics"><div class="card-top"><span class="genre-badge badge-explore">CLASSICS · NO SCRIPTURE THEME</span><span class="game-icon" aria-hidden="true">🏓</span></div><h3 class="game-name">NEON PONG</h3><p class="game-desc">Move your paddle to rally against the computer; race to seven points. No Scripture theme.</p><div class="controls-hint">Mouse · Touch</div><a href="games/pong.html?v=1" class="btn-play" onclick="playLaunchSound()">▶ PLAY GAME</a></div>
-      <div class="game-card" data-category="space"><div class="card-top"><span class="genre-badge badge-explore">SPACE · NO SCRIPTURE THEME</span><span class="game-icon" aria-hidden="true">🌙</span></div><h3 class="game-name">ASCII LUNAR LANDER</h3><p class="game-desc">Thrust and rotate to land gently on the pad without running out of fuel. No Scripture theme.</p><div class="controls-hint">Keyboard · Touch</div><a href="games/lunarlander.html?v=1" class="btn-play" onclick="playLaunchSound()">▶ PLAY GAME</a></div>
-      <div class="game-card" data-category="space"><div class="card-top"><span class="genre-badge badge-explore">SPACE · NO SCRIPTURE THEME</span><span class="game-icon" aria-hidden="true">☄️</span></div><h3 class="game-name">NEON VECTOR ASTEROIDS</h3><p class="game-desc">Rotate, thrust, and blast drifting asteroids in a neon space arena. No Scripture theme.</p><div class="controls-hint">Keyboard · Mouse</div><a href="games/neon-vector-asteroids.html?v=1" class="btn-play" onclick="playLaunchSound()">▶ PLAY GAME</a></div>
-      <div class="game-card" data-category="space"><div class="card-top"><span class="genre-badge badge-explore">SPACE · NO SCRIPTURE THEME</span><span class="game-icon" aria-hidden="true">🪐</span></div><h3 class="game-name">ORBITAL GOLF</h3><p class="game-desc">Pull back and release to curve a probe through gravity wells into the portal. No Scripture theme.</p><div class="controls-hint">Mouse · Touch · Keyboard</div><a href="games/orbital_golf.html?v=1" class="btn-play" onclick="playLaunchSound()">▶ PLAY GAME</a></div>
-    </div>
-
+      </div>
+    </section>
   </div>
+
 
   <section class="container" id="physical-games" aria-labelledby="physical-title" style="border:2px solid #ffd700;border-radius:16px;background:#151c30">
     <h2 id="physical-title" class="section-title">🏃 PHYSICAL GAMES</h2>
@@ -812,24 +899,29 @@
     Harlan Awana Club &bull; 3rd–5th Grade Youth Ministry &bull; PWA Offline Ready &bull; Zero External Dependencies
   </footer>
 
+
   <script>
-    const cabinetLinks = [...document.querySelectorAll('#arcade-games .btn-play')];
-    const uniqueTitles = new Set(cabinetLinks.map(a => a.getAttribute('href').split('?')[0]));
-    const visuals = [...uniqueTitles].filter(path => path.includes('screensaver')).length;
-    document.getElementById('playable-count').textContent = `${uniqueTitles.size - visuals} PLAYABLE GAMES • ${visuals} VISUAL DISPLAYS`;
-    const cabinetRows = [...document.querySelectorAll('#arcade-games .game-card')];
+    const gameCards = [...document.querySelectorAll('#arcade-games .game-card')];
+    const themeCards = [...document.querySelectorAll('#theme-displays .game-card')];
+    const uniqueGames = new Set(gameCards.map(card => card.querySelector('a.btn-play').getAttribute('href').split('?')[0]));
+    const uniqueThemes = new Set(themeCards.map(card => card.querySelector('a.btn-play').getAttribute('href').split('?')[0]));
+    document.getElementById('playable-count').textContent = `${uniqueGames.size} PLAYABLE GAMES • ${uniqueThemes.size} THEMES`;
+    const cabinetRows = [...gameCards, ...themeCards];
     const search = document.getElementById('game-search');
     const filter = document.getElementById('genre-filter');
     function updateCatalog() {
       const term = search.value.trim().toLocaleLowerCase();
-      let visible = 0;
+      let visibleGames = 0, visibleThemes = 0;
       for (const row of cabinetRows) {
         const matches = (filter.value === 'all' || row.dataset.category === filter.value) &&
           (!term || row.textContent.toLocaleLowerCase().includes(term));
         row.hidden = !matches;
-        if (matches) visible++;
+        if (matches) row.dataset.category === 'themes' ? visibleThemes++ : visibleGames++;
       }
-      document.getElementById('search-results').textContent = `${visible} of ${cabinetRows.length} cabinets shown`;
+      document.getElementById('games-heading').hidden = visibleGames === 0;
+      document.getElementById('arcade-games').hidden = visibleGames === 0;
+      document.querySelector('.theme-shelf').hidden = visibleThemes === 0;
+      document.getElementById('search-results').textContent = `${visibleGames} of ${gameCards.length} games • ${visibleThemes} of ${themeCards.length} themes shown`;
     }
     search.addEventListener('input', updateCatalog);
     filter.addEventListener('change', updateCatalog);
@@ -846,6 +938,7 @@
       return audioCtx;
     }
 
+
     function playCoinChime() {
       const ctx = getAudioCtx();
       const now = ctx.currentTime;
@@ -853,20 +946,25 @@
       const osc2 = ctx.createOscillator();
       const gain = ctx.createGain();
 
+
       osc1.type = 'square';
       osc2.type = 'square';
       osc1.frequency.setValueAtTime(987.77, now); // B5
       osc1.frequency.setValueAtTime(1318.51, now + 0.08); // E6
 
+
       osc2.frequency.setValueAtTime(987.77, now);
       osc2.frequency.setValueAtTime(1318.51, now + 0.08);
+
 
       gain.gain.setValueAtTime(0.18, now);
       gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
 
+
       osc1.connect(gain);
       osc2.connect(gain);
       gain.connect(ctx.destination);
+
 
       osc1.start(now);
       osc2.start(now);
@@ -874,25 +972,31 @@
       osc2.stop(now + 0.45);
     }
 
+
     function playLaunchSound() {
       const ctx = getAudioCtx();
       const now = ctx.currentTime;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
 
+
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(220, now);
       osc.frequency.exponentialRampToValueAtTime(880, now + 0.2);
 
+
       gain.gain.setValueAtTime(0.2, now);
       gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+
 
       osc.connect(gain);
       gain.connect(ctx.destination);
 
+
       osc.start(now);
       osc.stop(now + 0.25);
     }
+
 
     // --- CRT Scanlines Toggle ---
     function toggleScanlines() {
@@ -907,6 +1011,7 @@
       }
     }
 
+
     // --- Fullscreen Toggle ---
     function toggleFullscreen() {
       if (!document.fullscreenElement) {
@@ -915,6 +1020,7 @@
         if (document.exitFullscreen) document.exitFullscreen();
       }
     }
+
 
     // --- Register Service Worker for Offline PWA Support ---
     if ('serviceWorker' in navigator) {
