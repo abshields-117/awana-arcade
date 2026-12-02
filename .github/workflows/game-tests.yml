@@ -25,6 +25,7 @@ jobs:
           trap 'kill "$SERVER"' EXIT
           curl --retry 10 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:8765/ > /dev/null
           NODE_PATH="$RUNNER_TEMP/hallows-tools/node_modules" node tests/dashboard-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/hallows-tools/node_modules" node --test tests/harrisons-path.test.cjs
       - name: Exercise Covenant Terminal takeover in real Chromium
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 &
