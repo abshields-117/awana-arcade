@@ -74,7 +74,7 @@ test('retired support display stays archived and offline without hub promotion',
   const arcade = read('arcade.html');
   assert.doesNotMatch(arcade, /MoR Support Display|mode=mor/i);
   const sw = read('sw.js');
-  assert.match(sw, /awanacade-v33/);
+  assert.match(sw, /awanacade-v34/);
   assert.equal((sw.match(/'\.\/games\/retro_screensaver\.html'/g) || []).length, 1);
   assert.match(sw, /ignoreSearch:\s*true/);
   const workflow = read('.github/workflows/game-tests.yml');

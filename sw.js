@@ -1,16 +1,19 @@
 // Awana Retro Arcade — Offline Service Worker
-const CACHE_NAME = 'awanacade-v33';
+const CACHE_NAME = 'awanacade-v34';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './arcade.html',
   './terminal.html',
   './js/terminal-missions.js',
+  './js/three.min.js',
+  './js/peerjs.min.js',
   './docs/COVENANT_TERMINAL.md',
   './manifest.json',
   './physical-games.html',
   './enchanted-library.html',
   './docs/PHYSICAL_GAMES.md',
+  './games/arctic_extraction.html',
   './games/royalty_runway.html',
   './games/creation_architect.html',
   './games/cosmic_arcade_shooter.html',
