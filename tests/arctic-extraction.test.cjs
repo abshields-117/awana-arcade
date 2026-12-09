@@ -13,12 +13,12 @@ test('Arctic Extraction appears once as a distinct creative game cabinet', () =>
   assert.match(games, /href="games\/arctic_extraction\.html\?v=1"/);
   assert.doesNotMatch(themes, /arctic_extraction/);
   assert.equal((games.match(/href="games\/arctic_extraction\.html\?v=1"/g) || []).length, 1);
-  assert.match(hub, /23 PLAYABLE GAMES • 7 THEMES/);
+  assert.match(hub, /22 PLAYABLE GAMES • 8 THEMES/);
 });
 
 test('Arctic Extraction game file exists, is standalone, and precached for offline launches', () => {
   const sw = read('sw.js');
-  assert.match(sw, /awanacade-v37/);
+  assert.match(sw, /awanacade-v38/);
   assert.match(sw, /'\.\/games\/arctic_extraction\.html'/);
   assert.match(sw, /'\.\/js\/three\.min\.js'/);
   assert.match(sw, /'\.\/js\/peerjs\.min\.js'/);

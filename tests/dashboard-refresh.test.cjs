@@ -11,7 +11,7 @@ test('cabinet blocks expose an icon, description, category, controls, search and
  assert.match(hub,/:is\(#arcade-games,#theme-displays\)\.arcade-grid\s*\{[^}]*repeat\(auto-fill,\s*minmax/s);
  assert.doesNotMatch(hub,/#arcade-games \.game-card > div\s*\{display:contents/);
  const section=hub.slice(hub.indexOf('id="arcade-games"'),hub.indexOf('id="theme-displays"'));
- for(const attr of ['class="game-card"','class="game-desc"','data-category="','class="controls-hint"','class="game-icon"'])assert.equal((section.split(attr).length-1),23,attr);
+ for(const attr of ['class="game-card"','class="game-desc"','data-category="','class="controls-hint"','class="game-icon"'])assert.equal((section.split(attr).length-1),22,attr);
 });
 test('ambient displays and interactive scene-builders have a separate Themes shelf',()=>{
  const hub=read('arcade.html');
@@ -25,5 +25,5 @@ test('ambient displays and interactive scene-builders have a separate Themes she
  assert.ok(themes.includes('NOAH\'S ARK · DELUGE SCREENSAVER'));
  assert.ok(themes.includes('data-category="themes"'));
  assert.match(hub,/value="themes"/);
- assert.match(hub,/23 PLAYABLE GAMES • 7 THEMES/);
+ assert.match(hub,/22 PLAYABLE GAMES • 8 THEMES/);
 });

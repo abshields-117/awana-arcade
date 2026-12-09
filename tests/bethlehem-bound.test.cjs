@@ -15,12 +15,15 @@ function jsonConst(name) {
   return JSON.parse(match[1]);
 }
 
-test('Bethlehem Bound has one playable cabinet and a fresh offline cache entry', () => {
+test('Bethlehem Bound is the final Themes entry and has a fresh offline cache entry', () => {
   const games = hub.slice(hub.indexOf('id="arcade-games"'), hub.indexOf('id="theme-displays"'));
-  assert.equal((games.match(/href="games\/bethlehem_bound\.html\?v=2"/g) || []).length, 1);
-  assert.match(games, /BETHLEHEM BOUND/);
-  assert.match(hub, /23 PLAYABLE GAMES • 7 THEMES/);
-  assert.match(sw, /awanacade-v37/);
+  const themes = hub.slice(hub.indexOf('id="theme-displays"'), hub.indexOf('id="physical-games"'));
+  assert.doesNotMatch(games, /bethlehem_bound\.html/);
+  assert.equal((themes.match(/href="games\/bethlehem_bound\.html\?v=2"/g) || []).length, 1);
+  assert.match(themes, /BETHLEHEM BOUND/);
+  assert.ok(themes.lastIndexOf('BETHLEHEM BOUND') > themes.lastIndexOf('RETRO SCREENSAVER'));
+  assert.match(hub, /22 PLAYABLE GAMES • 8 THEMES/);
+  assert.match(sw, /awanacade-v38/);
   assert.match(sw, /'\.\/games\/bethlehem_bound\.html'/);
 });
 

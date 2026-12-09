@@ -11,13 +11,13 @@ test('Bethlehem Night is listed once under Themes and not among playable games',
  assert.match(themes,/Luke 2:1–20/);
  assert.match(themes,/artistic visualization/i);
  assert.equal((themes.match(/href="games\/bethlehem_night\.html\?v=1"/g)||[]).length,1);
- assert.match(hub,/23 PLAYABLE GAMES • 7 THEMES/);
- assert.match(hub,/7 INTERACTIVE ENVIRONMENTS · NOT ARCADE GAMES/);
+ assert.match(hub,/22 PLAYABLE GAMES • 8 THEMES/);
+ assert.match(hub,/8 THEMES, LIVING SCENES &amp; SPECIAL EVENTS/);
 });
 
 test('Bethlehem Night is included in a fresh offline cache',()=>{
  const sw=read('sw.js');
- assert.match(sw,/awanacade-v37/);
+ assert.match(sw,/awanacade-v38/);
  assert.match(sw,/'\.\/games\/bethlehem_night\.html'/);
  assert.match(sw,/ignoreSearch:\s*true/);
 });
