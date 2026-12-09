@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bethlehem Night — Retro Pixel Nativity</title>
+<meta name="theme-color" content="#030510">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #030510;
+    overflow: hidden;
+  }
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  canvas {
+    display: block;
+    width: min(100vw, calc(100vh * var(--scene-ratio, 1.5556)));
+    height: auto;
+    max-height: 100vh;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    cursor: default;
+  }
+  #crt {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 0px,
+      rgba(0, 0, 0, 0) 2px,
+      rgba(0, 0, 0, 0.14) 3px,
+      rgba(0, 0, 0, 0.14) 4px
+    );
+    opacity: 0.45;
+    transition: opacity 0.25s ease;
+    z-index: 5;
+  }
+  #crt.off { opacity: 0; }
+  #hud {
+    position: fixed;
+    right: 14px;
+    bottom: 12px;
+    display: flex;
+    gap: 8px;
+    font: 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    opacity: 0.48;
+    transition: opacity 0.25s ease;
+    user-select: none;
+    z-index: 10;
+  }
+  #hud:hover { opacity: 0.85; }
+  #hud:focus-within { opacity: 1; }
+  .pill {
+    background: rgba(8, 12, 26, 0.78);
+    color: #b7c8e8;
+    border: 1px solid rgba(145, 175, 230, 0.30);
+    padding: 5px 9px;
+    border-radius: 3px;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+  }
+  .pill.active {
+    color: #ffe8a8;
+    border-color: rgba(255, 220, 130, 0.55);
+  }
+  .pill:hover, .pill:focus-visible, .arcade-menu:focus-visible {
+    outline: 2px solid #ffe8a8;
+    outline-offset: 2px;
+  }
+  .arcade-menu {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 12;
+    color: #dce8ff;
+    background: rgba(8, 12, 26, 0.82);
+    border: 1px solid rgba(145, 175, 230, 0.48);
+    border-radius: 3px;
+    padding: 7px 10px;
+    text-decoration: none;
+    font: 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: .04em;
+  }
+  .sr-only {
+    position: fixed;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  @media (max-width: 620px) {
+    #hud {
+      right: 8px;
+      bottom: 8px;
+      left: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 5px;
+    }
+    .pill { padding: 7px 8px; font-size: 10px; }
+    .arcade-menu { top: 8px; left: 8px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #crt, #hud { transition: none; }
+  }
+</style>
+</head>
+<body>
+<a class="arcade-menu" href="../arcade.html" aria-label="Back to Awanacade arcade menu">[ ← ARCADE MENU ]</a>
+<canvas id="c" role="img" aria-label="Animated pixel-art Bethlehem night scene with a manger, shepherds, flocks, hills, and a traditional artistic star and cave setting"></canvas>
+<div id="crt" aria-hidden="true"></div>
+<div id="hud" aria-label="Scene controls">
+  <button id="btnPause" class="pill active" type="button" aria-label="Pause scene" aria-pressed="false" title="Pause or resume animation (P)">[P] Pause</button>
+  <button id="btnFullscreen" class="pill" type="button" aria-label="Enter fullscreen" title="Toggle fullscreen (X)">[X] Fullscreen</button>
+  <button id="btnFireflies" class="pill active" type="button" aria-label="Turn fireflies off" aria-pressed="true" title="Toggle Fireflies (F)">[F] Fireflies: ON</button>
+  <button id="btnCRT" class="pill active" type="button" aria-label="Turn CRT scanlines off" aria-pressed="true" title="Toggle Scanlines (S)">[S] CRT: ON</button>
+</div>
+<p id="status" class="sr-only" role="status" aria-live="polite">Bethlehem Night scene ready.</p>
+<script>
+const c = document.getElementById('c');
+const ctx = c.getContext('2d');
+const crtEl = document.getElementById('crt');
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const rand  = (a, b) => a + Math.random() * (b - a);
+const randI = (a, b) => Math.floor(rand(a, b + 1));
+const pick  = a => a[Math.floor(Math.random() * a.length)];
+
+// Chunky 16-bit retro internal resolution (~480x270 on 16:9 screens)
+const H = 270;
+const W = clamp(Math.round(H * (window.innerWidth / Math.max(1, window.innerHeight))), 420, 620);
+c.width = W;
+c.height = H;
+c.style.setProperty('--scene-ratio', String(W / H));
+ctx.imageSmoothingEnabled = false;
+
+// Key composition anchors (elevated distant viewpoint looking down over Judean hills)
+const CAVE_X = Math.floor(W * 0.58);
+const CAVE_Y = 148; // ground line of cave entrance
+const STAR_X = CAVE_X;
+const STAR_Y = 36;
+const CAMP_X = Math.floor(W * 0.24);
+const CAMP_Y = 222;
+
+// Controls
+let firefliesOn = true;
+let crtOn = true;
+let manualPaused = false;
+let visibilityPaused = document.hidden;
+const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+let reducedMotion = motionQuery.matches;
+const btnFireflies = document.getElementById('btnFireflies');
+const btnCRT = document.getElementById('btnCRT');
+const btnPause = document.getElementById('btnPause');
+const btnFullscreen = document.getElementById('btnFullscreen');
+const statusEl = document.getElementById('status');
+
+function isPaused() {
+  return manualPaused || visibilityPaused || reducedMotion;
+}
+function announce(message) {
+  statusEl.textContent = message;
+}
+function syncPauseControl() {
+  const calm = reducedMotion;
+  btnPause.disabled = calm;
+  btnPause.textContent = calm ? '[P] Calm' : manualPaused ? '[P] Resume' : '[P] Pause';
+  btnPause.setAttribute('aria-pressed', String(manualPaused || calm));
+  btnPause.setAttribute('aria-label', calm ? 'Animation frozen by reduced motion setting' : manualPaused ? 'Resume scene' : 'Pause scene');
+  btnPause.classList.toggle('active', !manualPaused && !calm);
+}
+function togglePause() {
+  if (reducedMotion) {
+    announce('Calm mode is active because reduced motion is enabled.');
+    return;
+  }
+  manualPaused = !manualPaused;
+  prev = 0;
+  syncPauseControl();
+  announce(manualPaused ? 'Scene paused.' : 'Scene resumed.');
+}
+
+function toggleFireflies() {
+  firefliesOn = !firefliesOn;
+  btnFireflies.textContent = `[F] Fireflies: ${firefliesOn ? 'ON' : 'OFF'}`;
+  btnFireflies.classList.toggle('active', firefliesOn);
+  btnFireflies.setAttribute('aria-pressed', String(firefliesOn));
+  btnFireflies.setAttribute('aria-label', firefliesOn ? 'Turn fireflies off' : 'Turn fireflies on');
+  announce(`Fireflies ${firefliesOn ? 'on' : 'off'}.`);
+  if (isPaused()) renderScene(simTime, 0);
+}
+function toggleCRT() {
+  crtOn = !crtOn;
+  crtEl.classList.toggle('off', !crtOn);
+  btnCRT.textContent = `[S] CRT: ${crtOn ? 'ON' : 'OFF'}`;
+  btnCRT.classList.toggle('active', crtOn);
+  btnCRT.setAttribute('aria-pressed', String(crtOn));
+  btnCRT.setAttribute('aria-label', crtOn ? 'Turn CRT scanlines off' : 'Turn CRT scanlines on');
+  announce(`CRT scanlines ${crtOn ? 'on' : 'off'}.`);
+}
+async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch (error) {
+    announce('Fullscreen is unavailable in this browser.');
+  }
+}
+function syncFullscreenControl() {
+  const full = Boolean(document.fullscreenElement);
+  btnFullscreen.textContent = full ? '[X] Exit Fullscreen' : '[X] Fullscreen';
+  btnFullscreen.setAttribute('aria-label', full ? 'Exit fullscreen' : 'Enter fullscreen');
+  btnFullscreen.classList.toggle('active', full);
+  announce(full ? 'Fullscreen on.' : 'Fullscreen off.');
+}
+btnPause.addEventListener('click', togglePause);
+btnFullscreen.addEventListener('click', toggleFullscreen);
+btnFireflies.addEventListener('click', toggleFireflies);
+btnCRT.addEventListener('click', toggleCRT);
+window.addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+  if (e.key === 'p' || e.key === 'P') togglePause();
+  else if (e.key === 'x' || e.key === 'X') toggleFullscreen();
+  else if (e.key === 'f' || e.key === 'F') toggleFireflies();
+  else if (e.key === 's' || e.key === 'S') toggleCRT();
+});
+document.addEventListener('fullscreenchange', syncFullscreenControl);
+document.addEventListener('visibilitychange', () => {
+  visibilityPaused = document.hidden;
+  prev = 0;
+  if (!visibilityPaused) announce(isPaused() ? 'Scene remains paused.' : 'Scene resumed after returning to the page.');
+});
+const onMotionChange = event => {
+  reducedMotion = event.matches;
+  prev = 0;
+  syncPauseControl();
+  if (reducedMotion) renderScene(simTime, 0);
+  announce(reducedMotion ? 'Calm mode on. Animation frozen.' : 'Calm mode off. Animation resumed.');
+};
+if (motionQuery.addEventListener) motionQuery.addEventListener('change', onMotionChange);
+else motionQuery.addListener(onMotionChange);
+syncPauseControl();
+
+// Click sky to send a gentle shooting star
+c.addEventListener('pointerdown', e => {
+  const rect = c.getBoundingClientRect();
+  const mx = ((e.clientX - rect.left) / rect.width) * W;
+  const my = ((e.clientY - rect.top) / rect.height) * H;
+  if (my < 105) {
+    spawnShootingStar(mx, my);
+    announce('A shooting star crosses the sky.');
+  }
+});
+
+// ═══════════════════════════════════════
+//  PRE-RENDERED DITHERED NIGHT SKY & HILLS
+// ═══════════════════════════════════════
+const skyCanvas = document.createElement('canvas');
+skyCanvas.width = W;
+skyCanvas.height = 145;
+const sctx = skyCanvas.getContext('2d');
+
+const SKY_BANDS = [
+  '#040615',
+  '#070b22',
+  '#0c1232',
+  '#121b42',
+  '#192552',
+];
+
+function buildDitheredSky() {
+  const bandH = Math.ceil(145 / SKY_BANDS.length);
+  for (let i = 0; i < SKY_BANDS.length; i++) {
+    const y0 = i * bandH;
+    sctx.fillStyle = SKY_BANDS[i];
+    sctx.fillRect(0, y0, W, bandH + 2);
+    if (i < SKY_BANDS.length - 1) {
+      const ty = y0 + bandH - 4;
+      sctx.fillStyle = SKY_BANDS[i + 1];
+      for (let dy = 0; dy < 4; dy++) {
+        for (let dx = 0; dx < W; dx++) {
+          if (dy === 0 && (dx % 4 === 0)) sctx.fillRect(dx, ty + dy, 1, 1);
+          else if (dy === 1 && ((dx + 2) % 4 === 0)) sctx.fillRect(dx, ty + dy, 1, 1);
+          else if (dy === 2 && ((dx + dy) % 2 === 0)) sctx.fillRect(dx, ty + dy, 1, 1);
+          else if (dy === 3 && ((dx + dy) % 2 === 0 || dx % 3 === 0)) sctx.fillRect(dx, ty + dy, 1, 1);
+        }
+      }
+    }
+  }
+}
+buildDitheredSky();
+
+// Terrain height functions for layered rolling Judean hills
+function farMountainY(x) {
+  return Math.floor(104 - Math.sin(x * 0.011 + 0.6) * 14 - Math.cos(x * 0.023) * 6);
+}
+function bethlehemRidgeY(x) {
+  // Gently elevated plateau on left-center for Bethlehem village
+  const townBump = Math.exp(-Math.pow((x - W * 0.24) / (W * 0.17), 2)) * 15;
+  return Math.floor(124 - Math.sin(x * 0.014 + 1.8) * 7 - townBump);
+}
+function caveHillY(x) {
+  // Limestone hill rising behind and around the cave on center-right
+  const hillMound = Math.exp(-Math.pow((x - CAVE_X) / 86, 2)) * 34;
+  const rightSlope = Math.exp(-Math.pow((x - W * 0.88) / 95, 2)) * 18;
+  return Math.floor(152 - hillMound - rightSlope + Math.sin(x * 0.018) * 3);
+}
+function midPastureY(x) {
+  return Math.floor(158 + Math.sin(x * 0.012 + 0.5) * 7 - Math.exp(-Math.pow((x - W * 0.85) / 100, 2)) * 10);
+}
+function forePastureY(x) {
+  return Math.floor(196 + Math.sin(x * 0.015 - 0.8) * 8 - Math.exp(-Math.pow((x - W * 0.14) / 110, 2)) * 10);
+}
+
+// ═══════════════════════════════════════
+//  STARS, CLOUDS & SHOOTING STARS
+// ═══════════════════════════════════════
+const stars = [];
+for (let i = 0; i < Math.floor(W * 0.26); i++) {
+  const sx = randI(2, W - 3);
+  const sy = randI(2, 118);
+  // Keep immediate area around Star of Bethlehem uncluttered
+  if (Math.hypot(sx - STAR_X, sy - STAR_Y) < 16) continue;
+  stars.push({
+    x: sx, y: sy,
+    base: rand(0.24, 0.85),
+    spd: rand(0.0014, 0.0055),
+    ph: rand(0, 6.28),
+    warm: Math.random() < 0.28,
+  });
+}
+
+const clouds = [];
+for (let i = 0; i < 6; i++) {
+  clouds.push({
+    x: rand(0, W),
+    y: randI(16, 78),
+    w: randI(28, 56),
+    h: randI(4, 7),
+    spd: rand(0.025, 0.055),
+    alpha: rand(0.06, 0.12),
+  });
+}
+
+const shootingStars = [];
+let shootTimer = rand(9000, 18000);
+function spawnShootingStar(sx, sy) {
+  shootingStars.push({
+    x: sx !== undefined ? sx : rand(W * 0.1, W * 0.85),
+    y: sy !== undefined ? sy : rand(8, 50),
+    vx: rand(1.4, 2.2) * (Math.random() < 0.5 ? 1 : -1),
+    vy: rand(0.45, 0.85),
+    life: 1,
+    trail: [],
+  });
+}
+
+// Starlight dust motes drifting slowly inside the Star's beam
+const beamMotes = [];
+for (let i = 0; i < 24; i++) {
+  beamMotes.push({
+    x: STAR_X + rand(-18, 18),
+    y: rand(STAR_Y + 12, CAVE_Y - 6),
+    vy: rand(-0.04, 0.03),
+    vx: rand(-0.02, 0.02),
+    ph: rand(0, 6.28),
+    spd: rand(0.002, 0.005),
+  });
+}
+
+// ═══════════════════════════════════════
+//  DISTANT BETHLEHEM VILLAGE ON THE RIDGE
+// ═══════════════════════════════════════
+const townBuildings = [];
+(function generateBethlehem() {
+  const startX = Math.floor(W * 0.08);
+  const endX = Math.floor(W * 0.38);
+  let cx = startX;
+  while (cx < endX) {
+    const bw = randI(7, 14);
+    const bh = randI(6, 13);
+    const baseY = bethlehemRidgeY(cx + bw * 0.5) + 3;
+    const hasDome = Math.random() < 0.28 && bw >= 10;
+    const wins = [];
+    const cols = Math.max(1, Math.floor((bw - 3) / 4));
+    for (let c0 = 0; c0 < cols; c0++) {
+      if (Math.random() < 0.65) {
+        wins.push({
+          x: cx + 2 + c0 * 4,
+          y: baseY - bh + randI(2, Math.max(2, bh - 4)),
+          ph: rand(0, 6.28),
+        });
+      }
+    }
+    townBuildings.push({ x: cx, y: baseY - bh, w: bw, h: bh, hasDome, wins, shade: randI(-3, 4) });
+    cx += bw + randI(1, 5);
+  }
+})();
+
+// ═══════════════════════════════════════
+//  SPRING FLORA: OLIVE TREES, CYPRESS, WILDFLOWERS & ROCKS
+// ═══════════════════════════════════════
+const trees = [];
+(function generateTrees() {
+  // Cypress & olive trees along mid ridge and hillside
+  const spots = [
+    { x: Math.floor(W * 0.06), y: 144, type: 'cypress', s: 0.9 },
+    { x: Math.floor(W * 0.14), y: 152, type: 'olive', s: 0.9 },
+    { x: Math.floor(W * 0.37), y: 146, type: 'olive', s: 0.95 },
+    { x: CAVE_X - 38, y: 146, type: 'olive', s: 1.05 },
+    { x: CAVE_X + 34, y: 142, type: 'cypress', s: 1.0 },
+    { x: CAVE_X + 46, y: 150, type: 'olive', s: 1.0 },
+    { x: Math.floor(W * 0.86), y: 156, type: 'olive', s: 1.1 },
+    { x: Math.floor(W * 0.92), y: 148, type: 'cypress', s: 1.05 },
+    { x: Math.floor(W * 0.09), y: 204, type: 'olive', s: 1.15 },
+    { x: Math.floor(W * 0.88), y: 214, type: 'olive', s: 1.2 },
+  ];
+  for (const sp of spots) {
+    trees.push({ ...sp, ph: rand(0, 6.28) });
+  }
+})();
+
+// Spring wildflowers & grass tufts across the terraced pastures
+const wildflowers = [];
+const FLOWER_COLORS = [
+  [235, 240, 220], // pale white daisy
+  [215, 195, 240], // soft spring lavender
+  [245, 225, 130], // tiny buttercup gold
+  [185, 215, 245], // pale sky blue
+];
+for (let i = 0; i < Math.floor(W * 0.24); i++) {
+  const fx = randI(6, W - 6);
+  const fy = randI(162, H - 6);
+  // Keep clear of the immediate cave mouth and campfire pit
+  if (Math.hypot(fx - CAVE_X, fy - CAVE_Y) < 26) continue;
+  if (Math.hypot(fx - CAMP_X, fy - CAMP_Y) < 16) continue;
+  wildflowers.push({
+    x: fx, y: fy,
+    color: pick(FLOWER_COLORS),
+    isTuft: Math.random() < 0.45,
+    ph: rand(0, 6.28),
+  });
+}
+
+// Limestone rocks scattered on hillside
+const rocks = [];
+for (let i = 0; i < 24; i++) {
+  const rx = randI(10, W - 10);
+  const ry = randI(156, H - 8);
+  if (Math.hypot(rx - CAVE_X, ry - CAVE_Y) < 28) continue;
+  if (Math.hypot(rx - CAMP_X, ry - CAMP_Y) < 18) continue;
+  rocks.push({ x: rx, y: ry, w: randI(3, 6), h: randI(2, 3) });
+}
+
+// ═══════════════════════════════════════
+//  SPRING FIREFLIES
+// ═══════════════════════════════════════
+const fireflies = [];
+for (let i = 0; i < 26; i++) {
+  fireflies.push({
+    x: rand(12, W - 12),
+    y: rand(152, H - 10),
+    vx: rand(-0.06, 0.06),
+    vy: rand(-0.04, 0.04),
+    ph: rand(0, 6.28),
+    spd: rand(0.0022, 0.0052),
+  });
+}
+
+// ═══════════════════════════════════════
+//  ANIMATED PASTURE ANIMALS (ADULT & YOUNG SPRING LAMBS + GOATS)
+// ═══════════════════════════════════════
+const animals = [];
+(function generateAnimals() {
+  // Mid-pasture flock (slightly smaller/further away)
+  const midFlock = [
+    { kind: 'sheep', x: W * 0.34, y: 174 },
+    { kind: 'lamb',  x: W * 0.37, y: 177 },
+    { kind: 'sheep', x: W * 0.44, y: 184 },
+    { kind: 'sheep', x: W * 0.72, y: 176 },
+    { kind: 'lamb',  x: W * 0.75, y: 179 },
+    { kind: 'goat',  x: W * 0.80, y: 183 },
+    { kind: 'sheep', x: W * 0.16, y: 180 },
+    { kind: 'lamb',  x: W * 0.19, y: 182 },
+  ];
+  // Foreground pasture flock (around the shepherds' meadow)
+  const foreFlock = [
+    { kind: 'sheep', x: CAMP_X - 42, y: 226 },
+    { kind: 'lamb',  x: CAMP_X - 34, y: 230 },
+    { kind: 'sheep', x: CAMP_X + 38, y: 232 },
+    { kind: 'lamb',  x: CAMP_X + 46, y: 235 },
+    { kind: 'sheep', x: W * 0.48, y: 224 },
+    { kind: 'lamb',  x: W * 0.51, y: 228 },
+    { kind: 'sheep', x: W * 0.64, y: 238 },
+    { kind: 'goat',  x: W * 0.74, y: 226 },
+    { kind: 'sheep', x: W * 0.81, y: 242 },
+    { kind: 'lamb',  x: W * 0.78, y: 246 },
+    { kind: 'sheep', x: W * 0.14, y: 248 },
+    { kind: 'goat',  x: W * 0.40, y: 252 },
+  ];
+
+  for (const a of [...midFlock, ...foreFlock]) {
+    const isMid = a.y < 195;
+    animals.push({
+      kind: a.kind,
+      x: clamp(a.x, 18, W - 18),
+      y: a.y,
+      homeX: clamp(a.x, 22, W - 22),
+      dir: Math.random() < 0.5 ? 1 : -1,
+      state: pick(['walk', 'graze', 'rest', 'graze']),
+      timer: rand(2500, 8000),
+      stepPh: rand(0, 6.28),
+      hopY: 0,
+      hopVy: 0,
+      scale: isMid ? 0.85 : 1.0,
+    });
+  }
+})();
+
+// Campfire embers
+const embers = [];
+
+// ═══════════════════════════════════════
+//  DRAW FUNCTIONS
+// ═══════════════════════════════════════
+
+// Radiant Star of Bethlehem + surreal descending light beam
+function drawStarOfBethlehem(t) {
+  const pulse = 0.88 + 0.12 * Math.sin(t * 0.0018);
+  const shimmer = 0.92 + 0.08 * Math.sin(t * 0.0045);
+
+  // Surreal soft vertical shaft of starlight descending toward the cave
+  for (let row = 0; row < (CAVE_Y - STAR_Y); row += 2) {
+    const frac = row / (CAVE_Y - STAR_Y);
+    const halfW = Math.floor(4 + frac * 22);
+    const a = (1 - frac * 0.65) * 0.055 * pulse;
+    ctx.fillStyle = `rgba(255, 238, 175, ${a.toFixed(3)})`;
+    ctx.fillRect(STAR_X - halfW, STAR_Y + row, halfW * 2 + 1, 2);
+  }
+  // Inner narrower golden core beam
+  for (let row = 0; row < (CAVE_Y - STAR_Y - 8); row += 2) {
+    const frac = row / (CAVE_Y - STAR_Y);
+    const halfW = Math.floor(1 + frac * 7);
+    const a = (1 - frac * 0.72) * 0.075 * pulse;
+    ctx.fillStyle = `rgba(255, 248, 210, ${a.toFixed(3)})`;
+    ctx.fillRect(STAR_X - halfW, STAR_Y + row, halfW * 2 + 1, 2);
+  }
+
+  // Stepped pixel concentric halos around the Star
+  const rings = [
+    { r: 22, a: 0.05 },
+    { r: 15, a: 0.09 },
+    { r: 9,  a: 0.16 },
+    { r: 5,  a: 0.30 },
+  ];
+  for (const rg of rings) {
+    ctx.fillStyle = `rgba(255, 236, 165, ${(rg.a * pulse).toFixed(3)})`;
+    ctx.fillRect(STAR_X - rg.r, STAR_Y - rg.r, rg.r * 2 + 1, rg.r * 2 + 1);
+  }
+
+  // Crisp 8-point pixel starburst rays
+  const longRay = Math.round(16 * shimmer);
+  const sideRay = Math.round(11 * shimmer);
+  const diagRay = Math.round(6 * pulse);
+
+  // Outer soft golden rays
+  ctx.fillStyle = `rgba(255, 230, 145, ${(0.55 * pulse).toFixed(2)})`;
+  ctx.fillRect(STAR_X, STAR_Y - longRay, 1, longRay * 2 + 1);
+  ctx.fillRect(STAR_X - sideRay, STAR_Y, sideRay * 2 + 1, 1);
+
+  // Bright inner cross
+  ctx.fillStyle = 'rgba(255, 248, 215, 0.90)';
+  ctx.fillRect(STAR_X, STAR_Y - Math.floor(longRay * 0.65), 1, Math.floor(longRay * 1.3) + 1);
+  ctx.fillRect(STAR_X - Math.floor(sideRay * 0.65), STAR_Y, Math.floor(sideRay * 1.3) + 1, 1);
+
+  // Diagonal rays
+  ctx.fillStyle = `rgba(255, 238, 175, ${(0.58 * pulse).toFixed(2)})`;
+  for (let d = 1; d <= diagRay; d++) {
+    ctx.fillRect(STAR_X - d, STAR_Y - d, 1, 1);
+    ctx.fillRect(STAR_X + d, STAR_Y - d, 1, 1);
+    ctx.fillRect(STAR_X - d, STAR_Y + d, 1, 1);
+    ctx.fillRect(STAR_X + d, STAR_Y + d, 1, 1);
+  }
+
+  // Pure glowing white-gold center
+  ctx.fillStyle = '#fffdf0';
+  ctx.fillRect(STAR_X - 1, STAR_Y - 1, 3, 3);
+}
+
+function drawBeamMotes(dt, t) {
+  const step = dt / 16.67;
+  for (const m of beamMotes) {
+    m.x += m.vx * step;
+    m.y += m.vy * step;
+    if (m.y < STAR_Y + 12) m.y = CAVE_Y - 8;
+    if (m.y > CAVE_Y - 6) m.y = STAR_Y + 14;
+    if (Math.abs(m.x - STAR_X) > 22) m.vx *= -1;
+    const tw = 0.5 + 0.5 * Math.sin(t * m.spd + m.ph);
+    const a = tw * 0.42;
+    if (a > 0.08) {
+      ctx.fillStyle = `rgba(255, 244, 195, ${a.toFixed(2)})`;
+      ctx.fillRect(Math.floor(m.x), Math.floor(m.y), 1, 1);
+    }
+  }
+}
+
+function drawBethlehemVillage(t) {
+  // Subtle warm village glow behind the hilltop town
+  ctx.fillStyle = 'rgba(255, 195, 110, 0.04)';
+  ctx.fillRect(Math.floor(W * 0.07), 96, Math.floor(W * 0.33), 26);
+
+  for (const b of townBuildings) {
+    const base = 24 + b.shade;
+    ctx.fillStyle = `rgb(${base},${base + 3},${base + 14})`;
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+    // Faint moonlit top roof rim
+    ctx.fillStyle = 'rgba(140, 165, 215, 0.18)';
+    ctx.fillRect(b.x, b.y, b.w, 1);
+    // Optional Judean dome
+    if (b.hasDome) {
+      ctx.fillStyle = `rgb(${base + 3},${base + 5},${base + 16})`;
+      ctx.fillRect(b.x + 2, b.y - 2, b.w - 4, 2);
+      ctx.fillRect(b.x + 4, b.y - 3, b.w - 8, 1);
+    }
+    // Warm flickering oil-lamp windows
+    for (const w of b.wins) {
+      const fl = 0.65 + 0.35 * Math.sin(t * 0.002 + w.ph);
+      ctx.fillStyle = `rgba(255, 205, 105, ${(fl * 0.72).toFixed(2)})`;
+      ctx.fillRect(w.x, w.y, 1, 2);
+    }
+  }
+}
+
+// Draw limestone hillside cave with Holy Family, stone manger, ox & donkey
+function drawNativityCave(t) {
+  const glowPulse = 0.90 + 0.10 * Math.sin(t * 0.0032);
+  const cx = CAVE_X;
+  const cy = CAVE_Y; // ground line of cave entrance
+
+  // Rocky limestone outcrop & hillside ridge framing the cave
+  ctx.fillStyle = '#252b40';
+  ctx.fillRect(cx - 26, cy - 26, 52, 27);
+  ctx.fillRect(cx - 21, cy - 30, 42, 6);
+  ctx.fillRect(cx - 14, cy - 33, 28, 4);
+  // Limestone highlight ledges catching starlight
+  ctx.fillStyle = '#363f5b';
+  ctx.fillRect(cx - 14, cy - 33, 28, 1);
+  ctx.fillRect(cx - 21, cy - 30, 12, 1);
+  ctx.fillRect(cx + 9, cy - 30, 12, 1);
+  ctx.fillRect(cx - 25, cy - 22, 8, 2);
+  ctx.fillRect(cx + 17, cy - 20, 8, 2);
+  // Subtle starlight rim on top of cave rocks
+  ctx.fillStyle = `rgba(255, 236, 175, ${(0.28 * glowPulse).toFixed(2)})`;
+  ctx.fillRect(cx - 13, cy - 33, 26, 1);
+
+  // Dark carved cave interior arch
+  ctx.fillStyle = '#120e18';
+  ctx.fillRect(cx - 17, cy - 19, 34, 19);
+  ctx.fillRect(cx - 14, cy - 22, 28, 4);
+  ctx.fillRect(cx - 9,  cy - 24, 18, 3);
+
+  // Warm golden-amber glow inside the cave (stepped retro light layers)
+  ctx.fillStyle = `rgba(255, 195, 95, ${(0.14 * glowPulse).toFixed(3)})`;
+  ctx.fillRect(cx - 16, cy - 19, 32, 19);
+  ctx.fillRect(cx - 12, cy - 22, 24, 3);
+  ctx.fillStyle = `rgba(255, 215, 125, ${(0.22 * glowPulse).toFixed(3)})`;
+  ctx.fillRect(cx - 11, cy - 15, 22, 15);
+  ctx.fillStyle = `rgba(255, 232, 155, ${(0.28 * glowPulse).toFixed(3)})`;
+  ctx.fillRect(cx - 6, cy - 11, 12, 11);
+
+  // Warm light spilling out of the cave mouth onto the stone ground & grass
+  ctx.fillStyle = `rgba(255, 200, 100, ${(0.16 * glowPulse).toFixed(3)})`;
+  ctx.fillRect(cx - 18, cy, 36, 5);
+  ctx.fillStyle = `rgba(255, 195, 95, ${(0.09 * glowPulse).toFixed(3)})`;
+  ctx.fillRect(cx - 24, cy + 4, 48, 6);
+
+  // Cave stone floor
+  ctx.fillStyle = '#3a302c';
+  ctx.fillRect(cx - 17, cy - 1, 34, 2);
+
+  // --- INSIDE THE CAVE: NATIVITY FIGURES ---
+  // 1. Resting Ox on the right inside cave
+  ctx.fillStyle = '#4a352a';
+  ctx.fillRect(cx + 8, cy - 6, 7, 5);
+  ctx.fillRect(cx + 7, cy - 8, 3, 3); // head
+  ctx.fillStyle = '#c8b89a';
+  ctx.fillRect(cx + 6, cy - 9, 1, 1); // tiny horn
+  ctx.fillRect(cx + 9, cy - 9, 1, 1);
+
+  // 2. Gentle Donkey on the left inside cave
+  ctx.fillStyle = '#5a555e';
+  ctx.fillRect(cx - 15, cy - 8, 6, 4);
+  ctx.fillRect(cx - 15, cy - 4, 1, 3); // legs
+  ctx.fillRect(cx - 11, cy - 4, 1, 3);
+  ctx.fillRect(cx - 10, cy - 10, 3, 3); // head
+  ctx.fillRect(cx - 10, cy - 12, 1, 2); // ear
+  ctx.fillRect(cx - 8,  cy - 12, 1, 2); // ear
+
+  // 3. Joseph standing watchfully (left of manger)
+  ctx.fillStyle = '#6b4c38'; // earth cloak
+  ctx.fillRect(cx - 7, cy - 11, 3, 10);
+  ctx.fillStyle = '#d8b48c'; // face
+  ctx.fillRect(cx - 6, cy - 13, 2, 2);
+  ctx.fillStyle = '#4f3728'; // hair/headcloth
+  ctx.fillRect(cx - 7, cy - 14, 3, 1);
+  // Wooden staff
+  ctx.fillStyle = '#8b6844';
+  ctx.fillRect(cx - 8, cy - 13, 1, 12);
+
+  // 4. Mary kneeling gently (right of manger)
+  ctx.fillStyle = '#3d6396'; // soft Marian blue cloak
+  ctx.fillRect(cx + 3, cy - 9, 4, 8);
+  ctx.fillStyle = '#e8dcc8'; // pale veil
+  ctx.fillRect(cx + 4, cy - 11, 2, 2);
+  ctx.fillStyle = '#e5c29c'; // face tilted toward manger
+  ctx.fillRect(cx + 3, cy - 10, 1, 2);
+
+  // 5. Carved Stone Manger (feeding trough) + straw + swaddled Baby Jesus
+  // Subtle radiant halo around Baby Jesus
+  ctx.fillStyle = `rgba(255, 244, 185, ${(0.35 * glowPulse).toFixed(2)})`;
+  ctx.fillRect(cx - 3, cy - 9, 6, 5);
+  // Stone trough
+  ctx.fillStyle = '#756c65';
+  ctx.fillRect(cx - 3, cy - 4, 6, 3);
+  ctx.fillStyle = '#524b46';
+  ctx.fillRect(cx - 2, cy - 2, 4, 1);
+  // Golden straw
+  ctx.fillStyle = '#e2b659';
+  ctx.fillRect(cx - 3, cy - 5, 6, 1);
+  // Swaddled Baby Jesus (tiny glowing cream-white wrap)
+  ctx.fillStyle = '#fff9e6';
+  ctx.fillRect(cx - 2, cy - 6, 4, 2);
+  ctx.fillStyle = '#f2cfa8';
+  ctx.fillRect(cx - 2, cy - 6, 1, 1);
+
+  // Small hanging oil lamp near top of cave arch
+  ctx.fillStyle = '#ffe594';
+  ctx.fillRect(cx, cy - 20, 1, 1);
+  ctx.fillStyle = `rgba(255, 225, 130, ${(0.30 * glowPulse).toFixed(2)})`;
+  ctx.fillRect(cx - 1, cy - 21, 3, 3);
+}
+
+// Draw gnarled olive trees & slender cypress trees (gentle breeze sway)
+function drawTree(tr, t) {
+  const sway = Math.round(Math.sin(t * 0.001 + tr.ph) * 0.6);
+  const x = Math.floor(tr.x);
+  const y = Math.floor(tr.y);
+  const s = tr.s;
+
+  if (tr.type === 'cypress') {
+    const h = Math.round(18 * s);
+    ctx.fillStyle = '#1b181d';
+    ctx.fillRect(x, y - 3, 2, 3);
+    ctx.fillStyle = '#132425';
+    ctx.fillRect(x - 2 + sway, y - Math.floor(h * 0.55), 6, Math.floor(h * 0.45));
+    ctx.fillRect(x - 1 + sway, y - Math.floor(h * 0.85), 4, Math.floor(h * 0.4));
+    ctx.fillRect(x + sway, y - h, 2, Math.floor(h * 0.25));
+    // Moonlit edge
+    ctx.fillStyle = 'rgba(130, 175, 175, 0.16)';
+    ctx.fillRect(x + sway, y - h, 1, Math.floor(h * 0.75));
+  } else {
+    // Gnarled Judean olive tree
+    const trunkH = Math.round(7 * s);
+    ctx.fillStyle = '#2c2524';
+    ctx.fillRect(x, y - trunkH, 2, trunkH);
+    ctx.fillRect(x - 1, y - trunkH - 1, 4, 2);
+    // Soft silvery-green olive canopy
+    const cw = Math.round(14 * s);
+    const ch = Math.round(7 * s);
+    const cx0 = x - Math.floor(cw * 0.5) + 1 + sway;
+    const cy0 = y - trunkH - ch;
+    ctx.fillStyle = '#1a2e2a';
+    ctx.fillRect(cx0, cy0 + 2, cw, ch - 1);
+    ctx.fillRect(cx0 + 2, cy0, cw - 4, ch);
+    // Moonlit silvery highlights on top of foliage
+    ctx.fillStyle = '#29443d';
+    ctx.fillRect(cx0 + 2, cy0, cw - 5, 2);
+    ctx.fillRect(cx0 + 1, cy0 + 2, Math.floor(cw * 0.45), 1);
+  }
+}
+
+// Draw shepherds & crackling campfire in the pasture
+function drawShepherdCamp(t, dt) {
+  const step = dt / 16.67;
+  const fl = 0.82 + 0.18 * Math.sin(t * 0.011) * Math.cos(t * 0.007);
+  const cx = CAMP_X;
+  const cy = CAMP_Y;
+
+  // Warm stepped campfire light pool on the spring grass
+  ctx.fillStyle = `rgba(255, 145, 55, ${(0.08 * fl).toFixed(3)})`;
+  ctx.fillRect(cx - 26, cy - 8, 52, 16);
+  ctx.fillStyle = `rgba(255, 170, 75, ${(0.14 * fl).toFixed(3)})`;
+  ctx.fillRect(cx - 16, cy - 5, 32, 11);
+  ctx.fillStyle = `rgba(255, 200, 100, ${(0.22 * fl).toFixed(3)})`;
+  ctx.fillRect(cx - 8, cy - 3, 16, 7);
+
+  // Stone fire ring & logs
+  ctx.fillStyle = '#2d2930';
+  ctx.fillRect(cx - 4, cy + 1, 9, 2);
+  ctx.fillStyle = '#4a3022';
+  ctx.fillRect(cx - 2, cy, 5, 2);
+
+  // Animated pixel flames
+  const fh = Math.sin(t * 0.016) > 0 ? 4 : 3;
+  ctx.fillStyle = '#ff6b2b';
+  ctx.fillRect(cx - 2, cy - 2, 5, 3);
+  ctx.fillStyle = '#ffb845';
+  ctx.fillRect(cx - 1, cy - fh, 3, fh);
+  ctx.fillStyle = '#fff3b5';
+  ctx.fillRect(cx, cy - 2, 1, 2);
+
+  // Slow rising embers
+  if (Math.random() < 0.06 * step) {
+    embers.push({
+      x: cx + rand(-2, 2),
+      y: cy - 3,
+      vx: rand(-0.04, 0.05),
+      vy: -rand(0.08, 0.18),
+      life: 1,
+    });
+  }
+  for (let i = embers.length - 1; i >= 0; i--) {
+    const em = embers[i];
+    em.x += em.vx * step;
+    em.y += em.vy * step;
+    em.life -= 0.014 * step;
+    if (em.life <= 0) { embers.splice(i, 1); continue; }
+    ctx.fillStyle = `rgba(255, 195, 95, ${(em.life * 0.85).toFixed(2)})`;
+    ctx.fillRect(Math.floor(em.x), Math.floor(em.y), 1, 1);
+  }
+
+  // --- SHEPHERDS ---
+  // Shepherd 1: Seated peacefully by the fire (left)
+  const s1x = cx - 12, s1y = cy;
+  ctx.fillStyle = '#5c463c';
+  ctx.fillRect(s1x, s1y - 6, 4, 6);
+  ctx.fillStyle = '#d4ae88';
+  ctx.fillRect(s1x + 1, s1y - 8, 2, 2);
+  ctx.fillStyle = '#a88c6c'; // headwrap
+  ctx.fillRect(s1x, s1y - 9, 3, 1);
+  // Warm firelight highlight on cloak facing fire
+  ctx.fillStyle = `rgba(255, 185, 95, ${(0.35 * fl).toFixed(2)})`;
+  ctx.fillRect(s1x + 3, s1y - 6, 1, 5);
+
+  // Shepherd 2: Standing near fire holding wooden staff, looking toward cave & Star
+  const s2x = cx + 11, s2y = cy - 1;
+  ctx.fillStyle = '#4c5468';
+  ctx.fillRect(s2x, s2y - 9, 3, 9);
+  ctx.fillStyle = '#d4ae88';
+  ctx.fillRect(s2x + 1, s2y - 11, 2, 2);
+  ctx.fillStyle = '#b8a894';
+  ctx.fillRect(s2x, s2y - 12, 3, 1);
+  ctx.fillStyle = '#8b6a46'; // shepherd's crook
+  ctx.fillRect(s2x + 4, s2y - 12, 1, 12);
+  ctx.fillRect(s2x + 3, s2y - 13, 2, 1);
+  ctx.fillStyle = `rgba(255, 185, 95, ${(0.30 * fl).toFixed(2)})`;
+  ctx.fillRect(s2x, s2y - 8, 1, 7);
+
+  // Shepherd 3: Standing slightly higher up the meadow gazing up in wonder at the Star
+  const s3x = Math.floor(W * 0.42), s3y = 204;
+  ctx.fillStyle = '#5a4a42';
+  ctx.fillRect(s3x, s3y - 8, 3, 8);
+  ctx.fillStyle = '#d8b48e';
+  ctx.fillRect(s3x + 1, s3y - 10, 2, 2);
+  ctx.fillStyle = '#cbbca6';
+  ctx.fillRect(s3x, s3y - 11, 3, 1);
+  ctx.fillStyle = '#7c5f40';
+  ctx.fillRect(s3x - 1, s3y - 11, 1, 11);
+  ctx.fillRect(s3x - 2, s3y - 12, 2, 1);
+  // Faint starlight rim on shoulder
+  ctx.fillStyle = 'rgba(255, 240, 185, 0.28)';
+  ctx.fillRect(s3x + 2, s3y - 10, 1, 4);
+}
+
+// Update & draw walking/grazing adult sheep, spring lambs & goats
+function updateAndDrawAnimals(dt) {
+  const step = dt / 16.67;
+
+  // Sort by y so closer animals draw in front
+  animals.sort((a, b) => a.y - b.y);
+
+  for (const a of animals) {
+    a.timer -= dt;
+    if (a.timer <= 0) {
+      const r = Math.random();
+      if (r < 0.42) a.state = 'walk';
+      else if (r < 0.78) a.state = 'graze';
+      else a.state = 'rest';
+      if (a.state === 'walk') {
+        // Gently bias back toward home meadow area
+        if (Math.abs(a.x - a.homeX) > 36) {
+          a.dir = a.x > a.homeX ? -1 : 1;
+        } else {
+          a.dir = Math.random() < 0.5 ? 1 : -1;
+        }
+      }
+      a.timer = a.kind === 'lamb' ? rand(2200, 5500) : rand(3200, 8500);
+    }
+
+    if (a.state === 'walk') {
+      const spd = a.kind === 'lamb' ? 0.14 : 0.085;
+      a.x += a.dir * spd * step;
+      a.stepPh += (a.kind === 'lamb' ? 0.14 : 0.09) * step;
+      // Keep out of campfire & canvas edges
+      if (a.x < 14) { a.x = 14; a.dir = 1; }
+      if (a.x > W - 14) { a.x = W - 14; a.dir = -1; }
+      if (Math.hypot(a.x - CAMP_X, a.y - CAMP_Y) < 16) {
+        a.dir = a.x < CAMP_X ? -1 : 1;
+      }
+      // Occasional tiny playful spring lamb hop!
+      if (a.kind === 'lamb' && a.hopY === 0 && Math.random() < 0.0025 * step) {
+        a.hopVy = -0.75;
+      }
+    }
+
+    if (a.hopY < 0 || a.hopVy !== 0) {
+      a.hopY += a.hopVy * step;
+      a.hopVy += 0.055 * step;
+      if (a.hopY >= 0) { a.hopY = 0; a.hopVy = 0; }
+    }
+
+    const ax = Math.floor(a.x);
+    const ay = Math.floor(a.y + a.hopY);
+    const d = a.dir;
+    const legShift = a.state === 'walk' ? (Math.sin(a.stepPh) > 0 ? 1 : 0) : 0;
+    const grazing = a.state === 'graze';
+    const resting = a.state === 'rest';
+
+    // Subtle ground shadow
+    ctx.fillStyle = 'rgba(6, 10, 18, 0.35)';
+    ctx.fillRect(ax - 2, Math.floor(a.y) + 1, a.kind === 'lamb' ? 4 : 6, 1);
+
+    if (a.kind === 'sheep') {
+      const bodyY = resting ? ay - 2 : ay - 4;
+      // Woolly cream body
+      ctx.fillStyle = '#cfd4dc';
+      ctx.fillRect(ax - 2, bodyY, 6, 3);
+      ctx.fillStyle = '#eef1f6'; // moonlit top wool
+      ctx.fillRect(ax - 1, bodyY - 1, 4, 1);
+      // Legs (unless resting)
+      if (!resting) {
+        ctx.fillStyle = '#2d2c36';
+        ctx.fillRect(ax - 2 + legShift, ay - 1, 1, 2);
+        ctx.fillRect(ax + 2 - legShift, ay - 1, 1, 2);
+      }
+      // Head
+      const hx = d > 0 ? ax + 4 : ax - 4;
+      const hy = grazing ? ay - 1 : (resting ? ay - 3 : ay - 4);
+      ctx.fillStyle = '#33313d';
+      ctx.fillRect(hx, hy, 2, 2);
+    } else if (a.kind === 'lamb') {
+      const bodyY = resting ? ay - 2 : ay - 3;
+      ctx.fillStyle = '#e2e6ee';
+      ctx.fillRect(ax - 1, bodyY, 4, 2);
+      ctx.fillStyle = '#f8faff';
+      ctx.fillRect(ax, bodyY - 1, 2, 1);
+      if (!resting) {
+        ctx.fillStyle = '#383644';
+        ctx.fillRect(ax - 1 + legShift, ay - 1, 1, 2);
+        ctx.fillRect(ax + 2 - legShift, ay - 1, 1, 2);
+      }
+      const hx = d > 0 ? ax + 3 : ax - 2;
+      const hy = grazing ? ay - 1 : bodyY;
+      ctx.fillStyle = '#3f3d4c';
+      ctx.fillRect(hx, hy, 1, 2);
+    } else {
+      // Tawny Judean goat
+      const bodyY = resting ? ay - 2 : ay - 4;
+      ctx.fillStyle = '#8b7868';
+      ctx.fillRect(ax - 2, bodyY, 5, 3);
+      ctx.fillStyle = '#a69280';
+      ctx.fillRect(ax - 1, bodyY - 1, 3, 1);
+      if (!resting) {
+        ctx.fillStyle = '#2a2426';
+        ctx.fillRect(ax - 2 + legShift, ay - 1, 1, 2);
+        ctx.fillRect(ax + 2 - legShift, ay - 1, 1, 2);
+      }
+      const hx = d > 0 ? ax + 3 : ax - 3;
+      const hy = grazing ? ay - 1 : bodyY - 1;
+      ctx.fillStyle = '#5c4d44';
+      ctx.fillRect(hx, hy, 2, 2);
+      // Tiny horn pixel
+      ctx.fillStyle = '#c8bca8';
+      ctx.fillRect(hx, hy - 1, 1, 1);
+    }
+  }
+}
+
+// ═══════════════════════════════════════
+//  MAIN RENDER LOOP
+// ═══════════════════════════════════════
+let prev = 0;
+let simTime = 0;
+let initialDrawn = false;
+
+function renderScene(t, dt) {
+  const step = dt / 16.67;
+
+  // 1. Dithered night sky
+  ctx.drawImage(skyCanvas, 0, 0);
+
+  // 2. Twinkling stars
+  for (const s of stars) {
+    const tw = 0.5 + 0.5 * Math.sin(t * s.spd + s.ph);
+    const a = s.base * (0.45 + 0.55 * tw);
+    ctx.fillStyle = s.warm
+      ? `rgba(255, 232, 185, ${a.toFixed(2)})`
+      : `rgba(205, 222, 255, ${a.toFixed(2)})`;
+    ctx.fillRect(s.x, s.y, 1, 1);
+  }
+
+  // 3. Occasional peaceful shooting stars
+  shootTimer -= dt;
+  if (shootTimer <= 0) {
+    spawnShootingStar();
+    shootTimer = rand(14000, 26000);
+  }
+  for (let i = shootingStars.length - 1; i >= 0; i--) {
+    const ss = shootingStars[i];
+    ss.trail.push({ x: ss.x, y: ss.y });
+    if (ss.trail.length > 8) ss.trail.shift();
+    ss.x += ss.vx * step;
+    ss.y += ss.vy * step;
+    ss.life -= 0.022 * step;
+    for (let k = 0; k < ss.trail.length; k++) {
+      const pt = ss.trail[k];
+      const ta = ss.life * ((k + 1) / ss.trail.length) * 0.55;
+      ctx.fillStyle = `rgba(255, 245, 210, ${ta.toFixed(2)})`;
+      ctx.fillRect(Math.floor(pt.x), Math.floor(pt.y), 1, 1);
+    }
+    ctx.fillStyle = `rgba(255, 252, 230, ${Math.max(0, ss.life).toFixed(2)})`;
+    ctx.fillRect(Math.floor(ss.x), Math.floor(ss.y), 1, 1);
+    if (ss.life <= 0) shootingStars.splice(i, 1);
+  }
+
+  // 4. Slow drifting night clouds
+  for (const cl of clouds) {
+    cl.x += cl.spd * step;
+    if (cl.x > W + 20) cl.x = -cl.w - 15;
+    ctx.fillStyle = `rgba(110, 135, 195, ${cl.alpha.toFixed(3)})`;
+    ctx.fillRect(Math.floor(cl.x), cl.y, cl.w, cl.h);
+    ctx.fillRect(Math.floor(cl.x) + 5, cl.y - 2, cl.w - 10, 2);
+  }
+
+  // 5. Star of Bethlehem & descending starlight beam
+  drawStarOfBethlehem(t);
+  drawBeamMotes(dt, t);
+
+  // 6. Far Judean mountain silhouette
+  ctx.fillStyle = '#0e142c';
+  for (let x = 0; x < W; x++) {
+    const y = farMountainY(x);
+    ctx.fillRect(x, y, 1, H - y);
+  }
+
+  // 7. Distant Bethlehem ridge & village
+  ctx.fillStyle = '#141c35';
+  for (let x = 0; x < W; x++) {
+    const y = bethlehemRidgeY(x);
+    ctx.fillRect(x, y, 1, H - y);
+  }
+  drawBethlehemVillage(t);
+
+  // Soft valley mist separating Bethlehem from the cave hillside
+  ctx.fillStyle = 'rgba(32, 46, 86, 0.22)';
+  ctx.fillRect(0, 126, W, 16);
+  ctx.fillStyle = 'rgba(32, 46, 86, 0.12)';
+  ctx.fillRect(0, 118, W, 8);
+
+  // 8. Mid-ground limestone hillside (home to the Nativity Cave)
+  for (let x = 0; x < W; x++) {
+    const y = caveHillY(x);
+    ctx.fillStyle = '#1b2638';
+    ctx.fillRect(x, y, 1, H - y);
+    ctx.fillStyle = 'rgba(120, 155, 195, 0.14)';
+    ctx.fillRect(x, y, 1, 1);
+  }
+
+  // 9. Mid-ground rolling spring pasture (looking down)
+  for (let x = 0; x < W; x++) {
+    const y = midPastureY(x);
+    ctx.fillStyle = '#182b2c';
+    ctx.fillRect(x, y, 1, H - y);
+    // Subtle moonlit spring grass rim
+    ctx.fillStyle = '#223b38';
+    ctx.fillRect(x, y, 1, 2);
+  }
+
+  // Winding dirt footpath leading from shepherds' fields up to the cave
+  for (let py = CAVE_Y + 3; py < H; py++) {
+    const frac = (py - CAVE_Y) / (H - CAVE_Y);
+    const px = Math.floor(CAVE_X - Math.sin(frac * 3.2) * 32 - frac * 24);
+    const pw = Math.floor(4 + frac * 6);
+    ctx.fillStyle = 'rgba(85, 76, 68, 0.35)';
+    ctx.fillRect(px - Math.floor(pw * 0.5), py, pw, 1);
+  }
+
+  // 10. Nativity Cave & Holy Family
+  drawNativityCave(t);
+
+  // Trees on mid hillside (behind foreground pasture)
+  for (const tr of trees) {
+    if (tr.y < 190) drawTree(tr, t);
+  }
+
+  // 11. Foreground terraced spring pasture
+  for (let x = 0; x < W; x++) {
+    const y = forePastureY(x);
+    ctx.fillStyle = '#132325';
+    ctx.fillRect(x, y, 1, H - y);
+    ctx.fillStyle = '#1d3433';
+    ctx.fillRect(x, y, 1, 2);
+  }
+
+  // Limestone rocks & spring wildflowers
+  for (const rk of rocks) {
+    ctx.fillStyle = '#2d3546';
+    ctx.fillRect(rk.x, rk.y, rk.w, rk.h);
+    ctx.fillStyle = 'rgba(160, 180, 215, 0.22)';
+    ctx.fillRect(rk.x, rk.y, rk.w - 1, 1);
+  }
+  for (const fl of wildflowers) {
+    const sway = Math.round(Math.sin(t * 0.0014 + fl.ph) * 0.5);
+    if (fl.isTuft) {
+      ctx.fillStyle = '#233e38';
+      ctx.fillRect(fl.x, fl.y, 1, 2);
+      ctx.fillRect(fl.x + 2, fl.y + 1, 1, 1);
+    } else {
+      const [fr, fg, fb] = fl.color;
+      ctx.fillStyle = '#1f3832';
+      ctx.fillRect(fl.x, fl.y + 1, 1, 1);
+      ctx.fillStyle = `rgba(${fr},${fg},${fb},0.55)`;
+      ctx.fillRect(fl.x + sway, fl.y, 1, 1);
+    }
+  }
+
+  // 12. Animated adult sheep, spring lambs & goats
+  updateAndDrawAnimals(dt);
+
+  // 13. Shepherds & crackling campfire
+  drawShepherdCamp(t, dt);
+
+  // Foreground framing olive trees
+  for (const tr of trees) {
+    if (tr.y >= 190) drawTree(tr, t);
+  }
+
+  // 14. Drifting springtime fireflies
+  if (firefliesOn) {
+    for (const ff of fireflies) {
+      ff.x += (ff.vx + Math.sin(t * 0.001 + ff.ph) * 0.03) * step;
+      ff.y += (ff.vy + Math.cos(t * 0.0012 + ff.ph) * 0.025) * step;
+      if (ff.x < 8) ff.x = W - 8;
+      if (ff.x > W - 8) ff.x = 8;
+      if (ff.y < 148) ff.vy = Math.abs(ff.vy);
+      if (ff.y > H - 8) ff.vy = -Math.abs(ff.vy);
+
+      const pulse = Math.pow(0.5 + 0.5 * Math.sin(t * ff.spd + ff.ph), 2);
+      if (pulse > 0.15) {
+        ctx.fillStyle = `rgba(215, 255, 130, ${(pulse * 0.78).toFixed(2)})`;
+        ctx.fillRect(Math.floor(ff.x), Math.floor(ff.y), 1, 1);
+        if (pulse > 0.55) {
+          ctx.fillStyle = `rgba(200, 255, 120, ${(pulse * 0.18).toFixed(2)})`;
+          ctx.fillRect(Math.floor(ff.x) - 1, Math.floor(ff.y) - 1, 3, 3);
+        }
+      }
+    }
+  }
+
+  // Subtle peaceful night vignette along very bottom edge
+  ctx.fillStyle = 'rgba(4, 7, 16, 0.25)';
+  ctx.fillRect(0, H - 6, W, 6);
+
+}
+
+function frame(timestamp) {
+  requestAnimationFrame(frame);
+  if (isPaused()) {
+    if (!initialDrawn) {
+      renderScene(simTime, 0);
+      initialDrawn = true;
+    }
+    prev = 0;
+    return;
+  }
+  const dt = prev ? Math.min(timestamp - prev, 80) : 16.67;
+  prev = timestamp;
+  simTime += dt;
+  renderScene(simTime, dt);
+  initialDrawn = true;
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

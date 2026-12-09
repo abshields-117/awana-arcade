@@ -25,5 +25,5 @@ test('ambient displays and interactive scene-builders have a separate Themes she
  assert.ok(themes.includes('NOAH\'S ARK · DELUGE SCREENSAVER'));
  assert.ok(themes.includes('data-category="themes"'));
  assert.match(hub,/value="themes"/);
- assert.match(hub,/22 PLAYABLE GAMES • 6 THEMES/);
+ assert.match(hub,/22 PLAYABLE GAMES • 7 THEMES/);
 });
