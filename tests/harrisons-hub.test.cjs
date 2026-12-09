@@ -14,12 +14,12 @@ test('Harrison’s Path appears once as a distinct creative game cabinet', () =>
   assert.match(games, /Created by Harrison/);
   assert.doesNotMatch(themes, /harrisons_path/);
   assert.equal((games.match(/href="games\/harrisons_path\.html\?v=1"/g) || []).length, 1);
-  assert.match(hub, /22 PLAYABLE GAMES • 7 THEMES/);
+  assert.match(hub, /23 PLAYABLE GAMES • 7 THEMES/);
 });
 
 test('Harrison’s Path and dashboard are precached for fresh-query offline launches', () => {
   const sw = read('sw.js');
-  assert.match(sw, /awanacade-v35/);
+  assert.match(sw, /awanacade-v36/);
   assert.match(sw, /'\.\/games\/harrisons_path\.html'/);
   assert.match(sw, /ignoreSearch:\s*true/);
 });

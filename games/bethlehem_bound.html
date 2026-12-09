@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Bethlehem Bound — A Christmas Story Arcade</title>
+<style>
+  html,body{margin:0;padding:0;background:#07070f;height:100%;overflow:hidden;font-family:"Courier New",monospace;}
+  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;}
+  canvas{image-rendering:pixelated;image-rendering:crisp-edges;background:#07070f;box-shadow:0 0 60px #000;}
+  #scan{position:fixed;inset:0;pointer-events:none;z-index:3;
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 2px,transparent 2px 4px);}
+  #setup{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:20;background:rgba(4,4,12,.94);}
+  #panel{border:4px double #ffd93b;background:#0d0d1f;padding:16px 28px;max-width:620px;width:88%;max-height:94vh;overflow:auto;text-align:center;box-shadow:0 0 40px rgba(255,217,59,.15);}
+  #panel h1{color:#ffd93b;font-size:30px;margin:0 0 4px;letter-spacing:2px;text-shadow:3px 3px 0 #5a3a00;}
+  #panel h2{color:#bfe3ff;font-size:13px;margin:0 0 18px;font-weight:normal;letter-spacing:1px;}
+  #panel label{display:block;color:#9a9ab8;font-size:12px;margin:10px 0 4px;letter-spacing:1px;}
+  #panel input,#panel select{display:block;width:100%;box-sizing:border-box;background:#07070f;border:2px solid #3d6fd6;color:#fff;
+    font-family:"Courier New",monospace;font-size:18px;font-weight:bold;padding:8px;text-align:center;letter-spacing:2px;}
+  #panel input:focus{outline:none;border-color:#ffd93b;}
+  #startbtn{margin-top:20px;width:100%;background:#ffd93b;color:#1a1a2e;border:0;font-family:"Courier New",monospace;
+    font-size:20px;font-weight:bold;padding:12px;cursor:pointer;letter-spacing:2px;}
+  #startbtn:hover{background:#fff;}
+  .hint{color:#6a6a8a;font-size:11px;margin-top:14px;line-height:1.5;}
+  .guide{color:#fff;background:#15152b;border:1px solid #3d6fd6;padding:8px;margin-top:10px;font-size:11px;line-height:1.45;text-align:left}
+  .arcade-back{position:fixed;left:10px;top:10px;z-index:30;color:#bfe3ff;background:rgba(7,7,15,.86);border:1px solid #3d6fd6;padding:7px 9px;font-size:12px;text-decoration:none;letter-spacing:1px}
+  .arcade-back:hover,.arcade-back:focus{color:#ffd93b;border-color:#ffd93b;outline:none}
+  #panel .option{display:flex;align-items:center;gap:8px;color:#ffd93b;text-align:left;font-size:12px;margin:10px 0}
+  #panel .option input{display:inline;width:auto;accent-color:#ffd93b}
+  #team3row[hidden]{display:none}
+  #touch{position:fixed;inset:0;display:none;z-index:10;pointer-events:none;}
+  .tbtn{position:absolute;pointer-events:auto;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);
+    color:#fff;font-size:26px;width:64px;height:64px;display:flex;align-items:center;justify-content:center;
+    user-select:none;-webkit-user-select:none;touch-action:none;border-radius:10px;}
+  .tbtn:active{background:rgba(255,217,59,.35);}
+  #bL{left:18px;bottom:88px}#bR{left:150px;bottom:88px}#bU{left:84px;bottom:156px}#bD{left:84px;bottom:20px}
+  #bA{right:24px;bottom:70px;width:92px;height:92px;border-radius:50%;font-size:18px;font-weight:bold;color:#ffd93b;}
+  #bM{right:24px;top:14px;width:52px;height:40px;font-size:18px}
+  #bP{right:86px;top:14px;width:52px;height:40px;font-size:18px}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c" width="960" height="540"></canvas></div>
+<div id="scan"></div>
+<a class="arcade-back" href="../arcade.html">← ARCADE MENU</a>
+
+<div id="setup"><div id="panel">
+  <h1>BETHLEHEM BOUND</h1>
+  <h2>4 TRIVIA ROUNDS &bull; 4 ARCADE STAGES &bull; 25–35 MINUTES</h2>
+  <label>NUMBER OF TEAMS</label><select id="teamCount"><option value="2">2 TEAMS</option><option value="3">3 TEAMS</option></select>
+  <label>TEAM 1 NAME</label><input id="t0" maxlength="14" value="TEAM BLUE">
+  <label>TEAM 2 NAME</label><input id="t1" maxlength="14" value="TEAM RED">
+  <div id="team3row" hidden><label>TEAM 3 NAME</label><input id="t2" maxlength="14" value="TEAM GOLD"></div>
+  <label class="option"><input id="creationBonus" type="checkbox"> OPTIONAL: CREATION &amp; FLOOD BONUS ROUND (+8 QUESTIONS, ABOUT 8 MIN)</label>
+  <button id="startbtn">START THE STORY &#10148;</button>
+  <div class="guide"><b>HOST QUICK GUIDE</b><br>Read each question. A = Team 1 buzz &bull; SPACE = Team 2 buzz &bull; L = Team 3 buzz. First buzzer locks in; press 1–4 for their answer. A miss opens buzzing to the other teams. N skips/reveals. After five questions, the leading team chooses any team to operate the arcade stage. Use B once per stage after the group recites the displayed Scripture.</div>
+  <div class="hint">MINI-GAMES: ARROWS / WASD move &bull; SPACE jump &bull; P pause &bull; M mute</div>
+</div></div>
+
+<div id="touch">
+  <div class="tbtn" id="bL" data-k="ArrowLeft">&#9664;</div>
+  <div class="tbtn" id="bR" data-k="ArrowRight">&#9654;</div>
+  <div class="tbtn" id="bU" data-k="ArrowUp">&#9650;</div>
+  <div class="tbtn" id="bD" data-k="ArrowDown">&#9660;</div>
+  <div class="tbtn" id="bA" data-k="ACTION">OK</div>
+  <div class="tbtn" id="bM" data-k="m">&#9835;</div>
+  <div class="tbtn" id="bP" data-k="p">&#10073;&#10073;</div>
+</div>
+
+<script>
+'use strict';
+/* =====================================================================
+   BETHLEHEM BOUND — A Christmas Story Arcade
+   Retro 4-stage team game for Awana (grades 3-5), Christmas story theme.
+   Scripture: Gospel of Luke, ESV. VERSE TEXT lives in the VERSES block —
+   edit it freely to match your ESV printing / club handbook exactly.
+   Single offline file. No external assets. Scores only — no personal data.
+   Made for Brett's Wednesday night club.
+   ===================================================================== */
+
+/* ---------------- VERSE DATA (EDIT ME) ---------------- */
+const VERSES = {
+  s1ref:"Luke 1:30-31, 38",
+  s1:"And the angel said to her, \"Fear not, Mary, for you have found favor with God. And behold, you will conceive in your womb and bear a son, and you shall call his name Jesus.\"  ...  And Mary said, \"Behold, I am the servant of the Lord; let it be to me according to your word.\"",
+  s2ref:"Luke 2:1-3, 7",
+  s2:"Then a decree went out from Caesar Augustus that all the world should be registered. This was the first registration when Quirinius was governor of Syria. And all went to be registered, each to his own town.  ...  And she gave birth to her firstborn son and wrapped him in swaddling cloths and laid him in a manger, because there was no place for them in the inn.",
+  s3ref:"Luke 2:10-12, 14",
+  s3:"And the angel said to them, \"Fear not, for behold, I bring you good news of great joy that will be for all the people. For unto you is born this day in the city of David a Savior, who is Christ the Lord. And this will be a sign for you: you will find a swaddled infant lying in a manger.\"  ...  \"Glory to God in the highest, and on earth peace among those with whom he is pleased!\"",
+  s4ref:"Luke 2:15, 19",
+  s4:"And when the angels went away from them into heaven, the shepherds said to one another, \"Let us go now to Bethlehem and see this thing that has taken place, which the Lord has made known to us.\"  ...  But Mary treasured up all these things and pondered them in her heart.",
+  finref:"Luke 2:11 (memory verse)",
+  fin:"\"For unto you is born this day in the city of David a Savior, who is Christ the Lord.\""
+};
+
+const STAGES = [
+  { name:"THE ANGEL'S MESSAGE", ref:VERSES.s1ref, verse:VERSES.s1,
+    how:"Move Mary with the ARROW KEYS. Catch the angel's words in the right ORDER. The next word glows gold!",
+    q:"What was Mary's answer to the angel?",
+    choices:["\"I am the Prophet\"","\"Behold, I am the servant of the Lord\"","\"My name is Mary\"","\"Send another angel\""], a:1 },
+  { name:"ROAD TO BETHLEHEM", ref:VERSES.s2ref, verse:VERSES.s2,
+    how:"Joseph walks toward Bethlehem. Press SPACE or UP to jump over rocks and carts. Catch the starlight!",
+    q:"Why did Joseph go up to Bethlehem?",
+    choices:["To be registered, because he was of the house of David","To visit the Roman governor","To sell his sheep","To see the temple"], a:0 },
+  { name:"SHEPHERD'S WATCH", ref:VERSES.s3ref, verse:VERSES.s3,
+    how:"Herd the sheep into the pen (walk near them and they follow). Then follow the lights to the manger!",
+    q:"What sign will the shepherds find?",
+    choices:["A star over Jerusalem","A baby lying in a manger","A crown of thorns","Ten coins of silver"], a:1 },
+  { name:"BEHOLD, A SIGN", ref:VERSES.s4ref, verse:VERSES.s4,
+    how:"Walk the maze to find the manger. Gifts hide in dead ends. Press H for a hint arrow. The Star waits at the exit!",
+    q:"What did Mary do with these things?",
+    choices:["She told everyone at once","She forgot about them","She treasured them in her heart","She wrote a song"], a:2 }
+];
+
+/* Five fixed questions per round: deterministic order, no repeats. */
+const TRIVIA = [
+  {"id":"r1q1","round":1,"kind":"BIBLE","reference":"Luke 1:26-27","prompt":"Who was sent by God to speak to Mary?","choices":["Gabriel","Michael","Joseph","Zechariah"],"answer":0,"explanation":"God sent the angel Gabriel to Mary in Nazareth."},
+  {"id":"r1q2","round":1,"kind":"FUN RIDDLE","reference":"NON-BIBLICAL","prompt":"FUN RIDDLE (NOT SCRIPTURE): What do elves learn at school?","choices":["The Elf-abet","Snow-cial studies","Gift wrapping","Sleigh math"],"answer":0,"explanation":"The Elf-abet is wordplay on the alphabet, with “elf” at the start."},
+  {"id":"r1q3","round":1,"kind":"BIBLE","reference":"Luke 1:31-33","prompt":"What name did Gabriel say Mary should give her son?","choices":["John","Jesus","David","Emmanuel"],"answer":1,"explanation":"Gabriel told Mary, ‘You shall call his name Jesus.’"},
+  {"id":"r1q4","round":1,"kind":"BIBLE","reference":"Matthew 1:20-21","prompt":"How did the Lord's angel speak to Joseph?","choices":["In a dream","From a boat","At the temple","Through a king"],"answer":0,"explanation":"An angel of the Lord appeared to Joseph in a dream."},
+  {"id":"r1q5","round":1,"kind":"FUN RIDDLE","reference":"NON-BIBLICAL","prompt":"FUN RIDDLE (NOT SCRIPTURE): Why can’t the Christmas tree stand up?","choices":["It is too sleepy","It doesn’t have legs","Its lights are heavy","It lost its roots"],"answer":1,"explanation":"The silly answer treats a tree like a person who would need legs to stand."},
+  {"id":"r2q1","round":2,"kind":"BIBLE","reference":"Luke 2:1-5","prompt":"Why did Joseph travel to Bethlehem?","choices":["For a registration","For a race","To buy sheep","To meet Herod"],"answer":0,"explanation":"Joseph went to be registered because he was from David's house and line."},
+  {"id":"r2q2","round":2,"kind":"FUN RIDDLE","reference":"NON-BIBLICAL","prompt":"FUN RIDDLE (NOT SCRIPTURE): What do gingerbread men use when they hurt their leg?","choices":["Cookie crutches","Candy canes","Icing packs","Gumdrop boots"],"answer":1,"explanation":"Candy canes sound like walking canes, making them a sweet gingerbread aid."},
+  {"id":"r2q3","round":2,"kind":"BIBLE","reference":"Luke 2:7","prompt":"Where did Mary lay Jesus after wrapping him?","choices":["A throne","A manger","A basket","A boat"],"answer":1,"explanation":"Luke says Mary laid Jesus in a manger because there was no place in the guest room."},
+  {"id":"r2q4","round":2,"kind":"BIBLE","reference":"Matthew 1:22-23","prompt":"What does the name Immanuel mean?","choices":["King forever","God with us","Prince of Rome","Light of stars"],"answer":1,"explanation":"Matthew explains that Immanuel means ‘God with us.’"},
+  {"id":"r2q5","round":2,"kind":"FUN RIDDLE","reference":"NON-BIBLICAL","prompt":"FUN RIDDLE (NOT SCRIPTURE): What do you call Santa when he stops moving?","choices":["Santa Pause","Santa Freeze","Santa Rest","Santa Stop"],"answer":0,"explanation":"Santa Pause sounds like “Santa Claus,” while pause means to stop briefly."},
+  {"id":"r3q1","round":3,"kind":"BIBLE","reference":"Luke 2:8-12","prompt":"Who heard the angel's good news near Bethlehem?","choices":["Fishermen","Shepherds","Soldiers","Sailors"],"answer":1,"explanation":"Shepherds keeping watch over their flock heard the good news."},
+  {"id":"r3q2","round":3,"kind":"BIBLE","reference":"Luke 2:10-11","prompt":"The angel announced a Savior. What title followed?","choices":["Christ the Lord","Caesar the Great","Priest of Rome","Governor of Judea"],"answer":0,"explanation":"The angel said the Savior is Christ the Lord."},
+  {"id":"r3q3","round":3,"kind":"FUN RIDDLE","reference":"NON-BIBLICAL","prompt":"FUN RIDDLE (NOT SCRIPTURE): What kind of photos do elves take?","choices":["Shelfies","Elfies","Snow shots","Sleigh snaps"],"answer":1,"explanation":"Elfies is a playful elf version of selfies."},
+  {"id":"r3q4","round":3,"kind":"BIBLE","reference":"Luke 2:13-14","prompt":"What appeared with the angel praising God?","choices":["A heavenly host","A Roman army","Three kings","A choir from Nazareth"],"answer":0,"explanation":"A multitude of the heavenly host praised God."},
+  {"id":"r3q5","round":3,"kind":"FUN RIDDLE","reference":"NON-BIBLICAL","prompt":"FUN RIDDLE (NOT SCRIPTURE): What do you call a snowman in the summer?","choices":["A puddle","A snow vacation","A cold drink","A beach ball"],"answer":0,"explanation":"Warm summer weather melts a snowman into a puddle."},
+  {"id":"r4q1","round":4,"kind":"BIBLE","reference":"Luke 2:15-16","prompt":"What did the shepherds do after the angels left?","choices":["Went to Bethlehem","Went fishing","Visited Herod","Returned to sleep"],"answer":0,"explanation":"They hurried to Bethlehem and found Mary, Joseph, and the baby."},
+  {"id":"r4q2","round":4,"kind":"BIBLE","reference":"Matthew 2:1-2","prompt":"Who came from the east asking about the king of the Jews?","choices":["Magi","Shepherds","Roman guards","Fishermen"],"answer":0,"explanation":"Matthew calls them magi and does not state their number."},
+  {"id":"r4q3","round":4,"kind":"FUN RIDDLE","reference":"NON-BIBLICAL","prompt":"FUN RIDDLE (NOT SCRIPTURE): Why did the Christmas cookies go to the doctor?","choices":["They felt crummy","They lost their chips","They were half-baked","Their icing itched"],"answer":0,"explanation":"Crummy can mean feeling unwell, and cookies also make crumbs."},
+  {"id":"r4q4","round":4,"kind":"BIBLE","reference":"Matthew 2:9-11","prompt":"Where did the magi enter when they saw the child?","choices":["A house","A palace","A synagogue","A ship"],"answer":0,"explanation":"Matthew says they entered a house and saw the child with Mary."},
+  {"id":"r4q5","round":4,"kind":"FUN RIDDLE","reference":"NON-BIBLICAL","prompt":"FUN RIDDLE (NOT SCRIPTURE): How does the snow globe feel this year?","choices":["A little shaken","Completely snowed in","Bright and sunny","Ready to roll"],"answer":0,"explanation":"A snow globe gets shaken to swirl the snow, so it feels “a little shaken.”"}
+];
+
+/* Optional final bonus: Bible record only, no invented arcade framing. */
+const BONUS_TRIVIA = [
+  {"id":"bq1","kind":"BIBLE BONUS","reference":"Genesis 1:3-5","prompt":"What did God create on Day 1?","choices":["Light","People","Land animals","Sun, moon, and stars"],"answer":0,"explanation":"God said, “Let there be light,” separated light from darkness, and called them day and night."},
+  {"id":"bq2","kind":"BIBLE BONUS","reference":"Genesis 1:14-19","prompt":"On which day were the sun, moon, and stars appointed?","choices":["Day 1","Day 2","Day 4","Day 7"],"answer":2,"explanation":"God made the great lights and stars to mark signs, seasons, days, and years on Day 4."},
+  {"id":"bq3","kind":"BIBLE BONUS","reference":"Genesis 1:24-31","prompt":"On which day did God create people?","choices":["Day 3","Day 4","Day 5","Day 6"],"answer":3,"explanation":"God made land animals and human beings on Day 6, then saw all he had made was very good."},
+  {"id":"bq4","kind":"BIBLE BONUS","reference":"Genesis 1:26-27","prompt":"In whose image were human beings created?","choices":["God's image","An angel's image","Adam's image","No one's image"],"answer":0,"explanation":"Genesis says God created humanity, male and female, in his own image."},
+  {"id":"bq5","kind":"BIBLE BONUS","reference":"Genesis 2:7","prompt":"From what did God form the man?","choices":["Dust from the ground","Wood from a tree","Water from a river","Stone from a hill"],"answer":0,"explanation":"The Lord God formed the man from dust and breathed into him the breath of life."},
+  {"id":"bq6","kind":"BIBLE BONUS","reference":"Genesis 6:14","prompt":"What material was Noah told to use for the ark?","choices":["Cedar","Gopher wood","Stone","Iron"],"answer":1,"explanation":"God told Noah to make the ark of gopher wood and cover it inside and out with pitch."},
+  {"id":"bq7","kind":"BIBLE BONUS","reference":"Genesis 6:13,17-20","prompt":"Why did God tell Noah to build the ark?","choices":["To win a race","To sail for fun","A flood was coming, and life would be preserved","To move to another town"],"answer":2,"explanation":"God judged a corrupt and violent earth with a flood while preserving Noah's family and living creatures. Genesis gives different animal counts by category in later instructions, so this question does not reduce them to one number."},
+  {"id":"bq8","kind":"BIBLE BONUS","reference":"Genesis 7:12","prompt":"How long did rain fall in the Flood account?","choices":["7 days","12 days","30 days","40 days and 40 nights"],"answer":3,"explanation":"Genesis records rain on the earth for 40 days and 40 nights."}
+];
+
+/* RIDDLE SWAP BANK — unused sheet entries for easy future substitutions.
+   When moving one into TRIVIA, add four choices, kind="FUN RIDDLE",
+   reference="NON-BIBLICAL", and a short wordplay explanation. */
+const RIDDLE_SWAP_BANK = [
+  ["What laundry detergent does Santa use?","Yule Tide"],
+  ["What did the gingerbread man put on his bed?","Cookie sheets"],
+  ["Why didn’t the turkey eat anything?","He was stuffed"],
+  ["What do you call Santa when he’s broke?","Saint Nickel-less"],
+  ["What does a snowman like for breakfast?","Frosted Flakes"],
+  ["When does Christmas come before Thanksgiving?","In the dictionary"],
+  ["Where does a snowman keep his money?","In a snow bank"],
+  ["What do monkeys sing at Christmas?","Jungle Bells"],
+  ["What’s the best thing to put in a Christmas cookie?","Your teeth"],
+  ["What do you get when you cross a bird with a turtle?","Turtle Dove"],
+  ["What are Christmas trees’ favorite treats?","Ornaments"],
+  ["Who delivers Christmas presents to dogs?","Santa Paws"]
+];
+
+/* ---------------- PALETTE & SPRITES ---------------- */
+const PAL={'1':'#ffffff','2':'#f6c8a0','3':'#3d6fd6','4':'#7a4a22','5':'#ffd93b','6':'#9a9a9a','7':'#5a5a5a',
+ '8':'#3fa45a','9':'#d64545',a:'#1a1a2e',b:'#ffb63b',c:'#5a3a1a',d:'#bfe3ff',e:'#2a4a8a',f:'#ff8a3b',g:'#e8f4ff',h:'#8a5a2a',i:'#3a2a1a'};
+const SPR={
+mary:[" 4444 ","442244"," 2222 "," 3333 ","333333","3 33 3"," 3  3 "," 44 44"],
+joseph:[" hhhh ","h2222h"," 7777 "," cccc ","cccccc","c c  c"," c  c ","44  44"],
+sheep:[" 1111 ","111111","11aa11"," 1111 ","a a  a"],
+wolf:[" 6666 ","666666","6a66a6"," 6666 "," 6  6 "],
+star:["  5  "," 555 ","55b55"," 555 ","  5  "],
+gift:[" b b "," 9b9 ","99b99"," 9b9 "],
+manger:[" hhhhh ","h55555h","  hhh  "," h h h "],
+angel:["  555  "," 12221 "," 1ggg1 ","1ggggg1"," ggggg "," g g g "],
+rock:[" 666 ","66666"," 777 "],
+cart:["hhhhhh","hcccch","a a  a"],
+heart:[" 9 9 ","99999"," 999 ","  9  "]
+};
+function drawSpr(s,x,y,sc){ const g=SPR[s]; if(!g)return;
+  for(let r=0;r<g.length;r++){ const row=g[r];
+    for(let c=0;c<row.length;c++){ const ch=row[c]; if(ch===' ')continue;
+      ctx.fillStyle=PAL[ch]||'#fff'; ctx.fillRect(Math.round(x+c*sc),Math.round(y+r*sc),sc,sc); } } }
+
+/* ---------------- AUDIO (chiptune synth) ---------------- */
+let AC=null,master=null,muted=false;
+function initAudio(){ if(AC)return; try{ AC=new (window.AudioContext||window.webkitAudioContext)();
+  master=AC.createGain(); master.gain.value=0.5; master.connect(AC.destination);}catch(e){} }
+function tone(f,dur,type,vol,when,slide){ if(!AC||muted)return; when=when||0; vol=vol||0.12; type=type||'square';
+  const t0=AC.currentTime+when, o=AC.createOscillator(), g=AC.createGain();
+  o.type=type; o.frequency.setValueAtTime(f,t0);
+  if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t0+dur);
+  g.gain.setValueAtTime(vol,t0); g.gain.exponentialRampToValueAtTime(0.001,t0+dur);
+  o.connect(g); g.connect(master); o.start(t0); o.stop(t0+dur+0.03); }
+const SFX={
+  collect(){ tone(660,.07);tone(880,.07,'square',.12,.07);tone(1320,.12,'square',.12,.14); },
+  wrong(){ tone(220,.18,'sawtooth',.09,0,-140); tone(160,.22,'sawtooth',.07,.1,-80); },
+  jump(){ tone(300,.09,'square',.07,0,260); },
+  baa(){ tone(392,.12,'sawtooth',.08,0,-60); tone(330,.14,'sawtooth',.07,.1,-40); },
+  angel(){ [1047,1319,1568,2093].forEach((f,i)=>tone(f,.3,'sine',.07,i*.09)); },
+  fanfare(){ [523,659,784,1047,784,1047].forEach((f,i)=>tone(f,.16,'square',.1,i*.11)); },
+  win(){ [523,659,784,1047,1319,1568,2093].forEach((f,i)=>tone(f,.22,'square',.09,i*.13)); },
+  tick(){ tone(1200,.03,'square',.04); }
+};
+/* generative background music per stage */
+const SONGS=[
+  {root:261.63,step:.26,pat:[0,4,7,12,7,4,2,4]},        // bright — annunciation
+  {root:220.00,step:.20,pat:[0,3,5,7,5,3,0,-2]},        // driving — the road
+  {root:246.94,step:.30,pat:[0,2,4,7,4,2,7,9]},         // pastoral — shepherds
+  {root:293.66,step:.24,pat:[0,5,7,12,9,7,5,2]}         // wondrous — the sign
+];
+let mT=0,mStep=0;
+function musicUpdate(dt){ if(!AC||muted||paused)return;
+  const s=SONGS[Math.min(stageIdx,3)]; mT+=dt;
+  while(mT>s.step){ mT-=s.step; mStep++;
+    const deg=s.pat[mStep%s.pat.length];
+    if(mStep%2===0) tone(s.root*Math.pow(2,deg/12),s.step*1.9,'triangle',.045);
+    if(mStep%8===0) tone(s.root/2,s.step*3.2,'square',.035); } }
+
+/* ---------------- ENGINE ---------------- */
+const cv=document.getElementById('c'), ctx=cv.getContext('2d');
+const W=960,H=540; ctx.imageSmoothingEnabled=false;
+function fit(){ const ar=W/H; let w=innerWidth,h=innerHeight;
+  if(w/h>ar) w=h*ar; else h=w/ar; cv.style.width=w+'px'; cv.style.height=h+'px'; }
+addEventListener('resize',fit); fit();
+
+let mode='title', paused=false, stageIdx=0, stageScore=0, stageTime=0, clearT=0;
+let teams=[{name:'TEAM BLUE',score:0,col:'#4d9dff'},{name:'TEAM RED',score:0,col:'#ff5d5d'}];
+const TEAM_COLORS=['#4d9dff','#ff5d5d','#ffd93b'], TRIVIA_SECONDS=15;
+let curTeam=0, keys={}, shake=0, flash=0, flashCol='#fff';
+let popups=[], starsBg=[], choiceRects=[], scoreRects=[], operatorRects=[], btnRecite=null, btnBegin=null;
+let answered=false, recited=false, triviaIndex=0, buzzedTeam=null, buzzBlocked=new Set(), triviaTimer=TRIVIA_SECONDS;
+let triviaRevealed=false, triviaMessage='', recitationAwarded=new Set();
+let bonusEnabled=false, bonusActive=false;
+for(let i=0;i<140;i++) starsBg.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()<.85?1:2,tw:Math.random()*6.28});
+
+function txt(s,x,y,size,col,align,bold){ ctx.font=(bold===false?'':'bold ')+size+'px "Courier New",monospace';
+  ctx.fillStyle=col; ctx.textAlign=align||'center'; ctx.textBaseline='middle'; ctx.fillText(s,x,y); }
+function txtSh(s,x,y,size,col,align){ txt(s,x+2,y+2,size,'#000',align); txt(s,x,y,size,col,align); }
+function wrap(txtStr,x,y,maxw,lh,size,col,align){ ctx.font='bold '+size+'px "Courier New",monospace';
+  const words=txtStr.split(' '); let line='',yy=y; ctx.textAlign=align||'left'; ctx.textBaseline='middle'; ctx.fillStyle=col;
+  for(const w of words){ const test=line?line+' '+w:w;
+    if(ctx.measureText(test).width>maxw&&line){ ctx.fillText(line,x,yy); line=w; yy+=lh; } else line=test; }
+  if(line){ctx.fillText(line,x,yy); yy+=lh;} return yy; }
+function popup(x,y,s,col){ popups.push({x,y,s,col:col||'#ffd93b',life:1.2}); }
+function drawPopups(dt){ for(let i=popups.length-1;i>=0;i--){ const p=popups[i]; p.life-=dt; p.y-=40*dt;
+  if(p.life<=0){popups.splice(i,1);continue;} ctx.globalAlpha=Math.min(1,p.life); txtSh(p.s,p.x,p.y,18,p.col); ctx.globalAlpha=1; } }
+function starfield(t){ ctx.fillStyle='#07070f'; ctx.fillRect(0,0,W,H);
+  for(const s of starsBg){ const a=.4+.6*Math.abs(Math.sin(t*.8+s.tw)); ctx.globalAlpha=a;
+    ctx.fillStyle=s.r>1?'#ffd93b':'#bfe3ff'; ctx.fillRect(s.x,s.y,s.r,s.r); } ctx.globalAlpha=1; }
+
+/* ---------------- INPUT ---------------- */
+addEventListener('keydown',e=>{ initAudio(); if(AC&&AC.state==='suspended')AC.resume();
+  const k=e.key.length===1?e.key.toLowerCase():e.key; keys[k]=true; handleKey(k);
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault(); });
+addEventListener('keyup',e=>{ const k=e.key.length===1?e.key.toLowerCase():e.key; keys[k]=false; });
+cv.addEventListener('pointerdown',e=>{ initAudio(); if(AC&&AC.state==='suspended')AC.resume(); canvasClick(e); });
+
+document.querySelectorAll('.tbtn').forEach(b=>{
+  const k=b.dataset.k;
+  const dn=e=>{ e.preventDefault(); initAudio(); if(AC&&AC.state==='suspended')AC.resume();
+    if(k==='ACTION'){ if(mode==='play'&&!paused) keys[' ']=true; else handleKey('Enter'); }
+    else if(k==='m'){ handleKey('m'); } else if(k==='p'){ handleKey('p'); } else keys[k]=true; };
+  const up=e=>{ e.preventDefault(); if(k!=='m'&&k!=='p') keys[k]=false; if(k==='ACTION')keys[' ']=false; };
+  b.addEventListener('pointerdown',dn); b.addEventListener('pointerup',up);
+  b.addEventListener('pointercancel',up); b.addEventListener('pointerleave',up);
+});
+if(matchMedia('(pointer:coarse)').matches||'ontouchstart' in window) document.getElementById('touch').style.display='block';
+
+function handleKey(k){
+  if(k==='m'){ muted=!muted; popup(W/2,60,muted?'MUTED':'SOUND ON','#bfe3ff'); return; }
+  if(mode==='title'){ if(k==='Enter'||k===' ') openSetup(); return; }
+  if(mode==='trivia'){
+    if(k==='a') buzzTeam(0); else if(k===' ') buzzTeam(1); else if(k==='l') buzzTeam(2);
+    else if(['1','2','3','4'].includes(k)) chooseTriviaAnswer(parseInt(k)-1);
+    else if(k==='n'||k==='Enter') skipTrivia(); return;
+  }
+  if(mode==='operator'){ if(['1','2','3'].includes(k)) chooseOperator(parseInt(k)-1); return; }
+  if(mode==='intro'){
+    if(k==='b'){ awardRecite(); return; }
+    if(k==='Enter'||k===' '){ beginStage(); } return; }
+  if(mode==='play'){
+    if(k==='p'||k==='Escape'){ paused=!paused; SFX.tick(); }
+    else if(paused&&k==='r'){ restartStage(); }
+    return; }
+  if(mode==='clear'){ if(k==='Enter'||k===' ') nextStage(); return; }
+  if(mode==='final'){ if(k==='r'||k==='Enter'){ toTitle(); } return; }
+}
+function canvasClick(e){ const r=cv.getBoundingClientRect();
+  const x=(e.clientX-r.left)*W/r.width, y=(e.clientY-r.top)*H/r.height;
+  if(mode==='title'){ openSetup(); return; }
+  if(mode==='trivia'){
+    for(const sr of scoreRects) if(x>=sr.x&&x<=sr.x+sr.w&&y>=sr.y&&y<=sr.y+sr.h){buzzTeam(sr.i);return;}
+    for(const cr of choiceRects) if(x>=cr.x&&x<=cr.x+cr.w&&y>=cr.y&&y<=cr.y+cr.h){chooseTriviaAnswer(cr.i);return;}
+    if(triviaRevealed) skipTrivia(); return; }
+  if(mode==='operator'){ for(const cr of operatorRects) if(x>=cr.x&&x<=cr.x+cr.w&&y>=cr.y&&y<=cr.y+cr.h){chooseOperator(cr.i);return;} return; }
+  if(mode==='intro'){
+    if(btnRecite&&x>=btnRecite.x&&x<=btnRecite.x+btnRecite.w&&y>=btnRecite.y&&y<=btnRecite.y+btnRecite.h){ awardRecite(); return; }
+    beginStage(); return; }
+  if(mode==='clear'){ nextStage(); return; }
+  if(mode==='final'){ toTitle(); return; } }
+
+document.getElementById('teamCount').addEventListener('change',e=>{ document.getElementById('team3row').hidden=e.target.value!=='3'; });
+document.getElementById('startbtn').addEventListener('click',()=>{ initAudio();
+  const count=parseInt(document.getElementById('teamCount').value);
+  bonusEnabled=document.getElementById('creationBonus').checked;
+  teams=[];
+  const defaults=['TEAM BLUE','TEAM RED','TEAM GOLD'];
+  for(let i=0;i<count;i++) teams.push({name:(document.getElementById('t'+i).value.trim()||defaults[i]).toUpperCase(),score:0,col:TEAM_COLORS[i]});
+  document.getElementById('setup').style.display='none'; startGame(); });
+function openSetup(){ document.getElementById('setup').style.display='flex'; }
+function toTitle(){ mode='title'; paused=false; stageIdx=0; teams.forEach(t=>t.score=0); popups=[]; }
+function startGame(){ stageIdx=0; triviaIndex=0; curTeam=0; bonusActive=false; teams.forEach(t=>t.score=0); popups=[]; recitationAwarded.clear(); startTriviaRound(); }
+function showIntro(){ mode='intro'; answered=false; recited=recitationAwarded.has(stageIdx); stageScore=0; stageTime=0; choiceRects=[]; btnRecite=null; btnBegin=null; }
+
+/* ---------------- GAME-SHOW TRIVIA / BONUS ---------------- */
+function currentQuestion(){ return bonusActive?BONUS_TRIVIA[triviaIndex]:TRIVIA[stageIdx*5+triviaIndex]; }
+function resetTriviaQuestion(){ buzzedTeam=null; buzzBlocked=new Set(); triviaTimer=TRIVIA_SECONDS; triviaRevealed=false; triviaMessage=''; choiceRects=[]; }
+function startTriviaRound(isBonus=false){ mode='trivia'; triviaIndex=0; bonusActive=isBonus; resetTriviaQuestion(); }
+function buzzTeam(i){
+  if(mode!=='trivia'||triviaRevealed||buzzedTeam!==null||i<0||i>=teams.length||buzzBlocked.has(i))return false;
+  buzzedTeam=i; triviaTimer=TRIVIA_SECONDS; triviaMessage=teams[i].name+' LOCKED IN'; SFX.tick(); return true;
+}
+function chooseTriviaAnswer(i){
+  if(mode!=='trivia'||triviaRevealed||buzzedTeam===null||i<0||i>3)return false;
+  const q=currentQuestion(), team=buzzedTeam;
+  if(i===q.answer){ teams[team].score+=100; triviaRevealed=true; triviaMessage='CORRECT! +100'; flash=.7; flashCol=teams[team].col; SFX.fanfare(); }
+  else { buzzBlocked.add(team); buzzedTeam=null; triviaTimer=TRIVIA_SECONDS; triviaMessage='NOT THIS TIME — OTHER TEAMS MAY BUZZ'; SFX.wrong();
+    if(buzzBlocked.size>=teams.length){ triviaRevealed=true; triviaMessage='NO TEAMS LEFT — ANSWER REVEAL'; } }
+  return i===q.answer;
+}
+function skipTrivia(){
+  if(mode!=='trivia')return;
+  if(!triviaRevealed){ triviaRevealed=true; buzzedTeam=null; triviaMessage='ANSWER REVEAL'; return; }
+  triviaIndex++;
+  const total=bonusActive?BONUS_TRIVIA.length:5;
+  if(triviaIndex>=total){ if(bonusActive){mode='final';SFX.win();} else {mode='operator';operatorRects=[];} }
+  else resetTriviaQuestion();
+}
+function updateTrivia(dt){ if(mode!=='trivia'||triviaRevealed||buzzedTeam===null)return;
+  triviaTimer-=dt; if(triviaTimer<=0){ const timedOut=buzzedTeam; buzzBlocked.add(timedOut); buzzedTeam=null; triviaTimer=TRIVIA_SECONDS; triviaMessage=teams[timedOut].name+' RAN OUT OF TIME — OTHERS MAY BUZZ'; SFX.wrong();
+    if(buzzBlocked.size>=teams.length){ triviaRevealed=true; triviaMessage='TIME! ANSWER REVEAL'; } } }
+function chooseOperator(i){ if(mode!=='operator'||i<0||i>=teams.length)return false; curTeam=i; showIntro(); return true; }
+function awardRecite(){ if(mode!=='intro'||recitationAwarded.has(stageIdx))return; recitationAwarded.add(stageIdx); recited=true; teams[curTeam].score+=100;
+  popup(W/2,340,'+100 SCRIPTURE RECITATION!','#ffd93b'); SFX.collect(); }
+
+/* ---------------- STAGE FLOW ---------------- */
+function beginStage(){ mode='play'; paused=false; stageScore=0; stageTime=0; popups=[]; initStage(); }
+function restartStage(){ paused=false; initStage(); }
+function stageCleared(){ teams[curTeam].score+=100; stageScore+=100; SFX.fanfare(); flash=1; flashCol='#ffd93b';
+  setTimeout(()=>{ mode='clear'; clearT=0; },900); mode='stageclearwait'; }
+function nextStage(){ stageIdx++;
+  if(stageIdx>=STAGES.length){ if(bonusEnabled){startTriviaRound(true);} else {mode='final';SFX.win();} return; }
+  startTriviaRound(); }
+
+/* per-stage state */
+let S={};
+function initStage(){
+  if(stageIdx===0) initS1(); else if(stageIdx===1) initS2(); else if(stageIdx===2) initS3(); else initS4();
+}
+
+/* ================= STAGE 1: THE ANGEL'S MESSAGE ================= */
+const WORDS=["FEAR NOT","MARY","FAVOR WITH GOD","CONCEIVE","BEAR A SON","JESUS"];
+function initS1(){ S={px:W/2,py:H/2,order:0,done:false,doneT:0,
+  words:WORDS.map((w,i)=>({w,x:120+Math.random()*(W-240),y:120+Math.random()*(H-240),
+    vx:(Math.random()<.5?-1:1)*(20+Math.random()*30),vy:(Math.random()<.5?-1:1)*(20+Math.random()*30),got:false}))}; }
+function updateS1(dt){ const sp=230;
+  if(keys.ArrowLeft||keys.a)S.px-=sp*dt; if(keys.ArrowRight||keys.d)S.px+=sp*dt;
+  if(keys.ArrowUp||keys.w)S.py-=sp*dt; if(keys.ArrowDown||keys.s)S.py+=sp*dt;
+  S.px=Math.max(30,Math.min(W-30,S.px)); S.py=Math.max(90,Math.min(H-70,S.py));
+  for(const wd of S.words){ if(wd.got)continue; wd.x+=wd.vx*dt; wd.y+=wd.vy*dt;
+    const hw=wd.w.length*6+14;
+    if(wd.x<hw||wd.x>W-hw)wd.vx*=-1; if(wd.y<100||wd.y>H-80)wd.vy*=-1;
+    wd.x=Math.max(hw,Math.min(W-hw,wd.x)); wd.y=Math.max(100,Math.min(H-80,wd.y));
+    if(Math.abs(wd.x-S.px)<hw&&Math.abs(wd.y-S.py)<26){
+      if(wd.w===WORDS[S.order]){ wd.got=true; S.order++; teams[curTeam].score+=10; stageScore+=10;
+        popup(wd.x,wd.y-20,'+10','#ffd93b'); SFX.collect();
+        if(S.order>=WORDS.length){ S.done=true; S.doneT=1.2; } }
+      else { SFX.wrong(); shake=5; wd.vx*=-1.5; wd.vy*=-1.5; popup(S.px,S.py-40,'IN ORDER!','#d64545'); } } }
+  if(S.done){ S.doneT-=dt; if(S.doneT<=0) stageCleared(); } }
+function drawS1(t){ starfield(t);
+  // HUD
+  ctx.fillStyle='rgba(10,10,30,.8)'; ctx.fillRect(0,0,W,64); ctx.fillRect(0,H-52,W,52);
+  txtSh("STAGE 1: "+STAGES[0].name,W/2,22,20,'#ffd93b');
+  txt("Catch the words in order: "+WORDS.slice(0,S.order).join(' \u2022 '),W/2,48,15,'#bfe3ff');
+  txt(teams[curTeam].name+"  "+teams[curTeam].score,90,H-26,16,teams[curTeam].col,'left');
+  // words
+  for(let i=0;i<S.words.length;i++){ const wd=S.words[i]; if(wd.got)continue;
+    const next=(i===S.order); const pul=next?(.6+.4*Math.sin(t*6)):1;
+    ctx.globalAlpha=next?1:.75;
+    ctx.fillStyle=next?'#3a2a00':'#10102a'; ctx.strokeStyle=next?'#ffd93b':'#3d6fd6'; ctx.lineWidth=2;
+    const hw=wd.w.length*6+14; ctx.fillRect(wd.x-hw,wd.y-16,hw*2,32); ctx.strokeRect(wd.x-hw,wd.y-16,hw*2,32);
+    ctx.globalAlpha=pul; txt(wd.w,wd.x,wd.y+1,16,next?'#ffd93b':'#fff'); ctx.globalAlpha=1; }
+  drawSpr('mary',S.px-12,S.py-16,4);
+  if(S.done){ ctx.fillStyle='rgba(255,217,59,'+Math.min(.5,(1.2-S.doneT))+')'; ctx.fillRect(0,0,W,H);
+    txtSh("FEAR NOT! YOU GOT IT!",W/2,H/2,30,'#ffd93b'); } }
+
+/* ================= STAGE 2: ROAD TO BETHLEHEM ================= */
+function initS2(){ S={dist:0,py:440-32,vy:0,ground:true,stun:0,obs:[],stars:[],spawn:0,starT:0,done:false,doneT:0}; }
+function updateS2(dt){ const speed=180+S.dist*240;
+  if(S.stun>0){S.stun-=dt;} else { S.dist+=dt*speed/14000; }
+  // jump
+  if((keys[' ']||keys.ArrowUp||keys.w)&&S.ground&&S.stun<=0){ S.vy=-640; S.ground=false; SFX.jump(); }
+  if(!S.ground){ S.vy+=1800*dt; S.py+=S.vy*dt; if(S.py>=440-32){S.py=440-32;S.vy=0;S.ground=true;} }
+  // spawns
+  S.spawn-=dt; if(S.spawn<=0){ S.spawn=.8+Math.random()*.9;
+    S.obs.push({x:W+60,type:Math.random()<.5?'rock':'cart',hit:false}); }
+  S.starT-=dt; if(S.starT<=0){ S.starT=1.1+Math.random()*1.2; S.stars.push({x:W+30,y:250+Math.random()*110,got:false}); }
+  const px=150,pw=24,ph=32;
+  for(const o of S.obs){ o.x-=speed*dt;
+    const ow=o.type==='rock'?60:66, oh=o.type==='rock'?36:48;
+    if(!o.hit&&S.stun<=0&&px+pw>o.x&&px<o.x+ow&&S.py+ph>440-oh){ o.hit=true; S.stun=.9; shake=8; flash=.4; flashCol='#d64545';
+      SFX.wrong(); S.dist=Math.max(0,S.dist-.005); popup(px+60,S.py-20,'OUCH!','#d64545'); } }
+  S.obs=S.obs.filter(o=>o.x>-100);
+  for(const st of S.stars){ st.x-=speed*dt;
+    if(!st.got&&Math.abs(st.x-(px+12))<30&&Math.abs(st.y-(S.py+16))<34){ st.got=true; teams[curTeam].score+=10; stageScore+=10;
+      popup(st.x,st.y-16,'+10','#ffd93b'); SFX.collect(); } }
+  S.stars=S.stars.filter(s=>s.x>-40);
+  if(S.dist>=1&&!S.done){ S.done=true; S.doneT=1.4; SFX.fanfare(); }
+  if(S.done){ S.doneT-=dt; if(S.doneT<=0) stageCleared(); } }
+function drawS2(t){ // night sky + parallax hills
+  ctx.fillStyle='#0a0a1e'; ctx.fillRect(0,0,W,H);
+  for(const s of starsBg){ if(s.y<380){ ctx.globalAlpha=.4+.6*Math.abs(Math.sin(t+s.tw)); ctx.fillStyle='#bfe3ff'; ctx.fillRect(s.x,s.y*.7,s.r,s.r);} }
+  ctx.globalAlpha=1;
+  // moon
+  ctx.fillStyle='#e8f4ff'; ctx.beginPath(); ctx.arc(820,80,34,0,7); ctx.fill();
+  ctx.fillStyle='#0a0a1e'; ctx.beginPath(); ctx.arc(832,72,30,0,7); ctx.fill();
+  // hills
+  ctx.fillStyle='#141432'; for(let i=0;i<8;i++){ const hx=((i*180-(t*30)%180)); ctx.beginPath(); ctx.arc(hx,470,110,Math.PI,0); ctx.fill(); }
+  ctx.fillStyle='#1c1c44'; for(let i=0;i<8;i++){ const hx=((i*220+90-(t*60)%220)); ctx.beginPath(); ctx.arc(hx,480,80,Math.PI,0); ctx.fill(); }
+  // ground
+  ctx.fillStyle='#2a2a5a'; ctx.fillRect(0,440,W,100); ctx.fillStyle='#3a3a7a'; ctx.fillRect(0,440,W,6);
+  // Bethlehem approaching
+  if(S.dist>.55){ const a=Math.min(1,(S.dist-.55)/.45); ctx.globalAlpha=a;
+    ctx.fillStyle='#141432'; ctx.fillRect(700,340,60,100); ctx.fillRect(780,360,50,80); ctx.fillRect(850,330,70,110);
+    ctx.fillStyle='#ffd93b'; ctx.fillRect(716,320,4,24); ctx.fillRect(870,306,4,28);
+    drawSpr('star',806,240+6*Math.sin(t*2),5); ctx.globalAlpha=1; }
+  // obstacles & stars
+  for(const o of S.obs){ if(o.type==='rock') drawSpr('rock',o.x,440-36,12); else drawSpr('cart',o.x,440-48,16); }
+  for(const st of S.stars){ if(!st.got){ const p=1+.25*Math.sin(t*5+st.x*.01); drawSpr('star',st.x-12*p,st.y-12*p,4*p); } }
+  // player (Joseph + Mary)
+  const blink=S.stun>0&&(Math.floor(t*12)%2===0);
+  if(!blink){ drawSpr('joseph',150,S.py,4); drawSpr('mary',176,S.py+4,4); }
+  // HUD
+  ctx.fillStyle='rgba(10,10,30,.8)'; ctx.fillRect(0,0,W,56);
+  txtSh("STAGE 2: "+STAGES[1].name,W/2,20,20,'#ffd93b');
+  txt("ROAD TO BETHLEHEM",W/2,42,13,'#bfe3ff');
+  ctx.fillStyle='#10102a'; ctx.fillRect(240,14,480,14); ctx.fillStyle='#ffd93b'; ctx.fillRect(240,14,480*Math.min(1,S.dist),14);
+  ctx.strokeStyle='#3d6fd6'; ctx.strokeRect(240,14,480,14);
+  txt(teams[curTeam].name+"  "+teams[curTeam].score,90,H-20,16,teams[curTeam].col,'left');
+  if(S.done){ ctx.fillStyle='rgba(255,217,59,'+Math.min(.6,(1.4-S.doneT))+')'; ctx.fillRect(0,0,W,H);
+    txtSh("YOU MADE IT TO BETHLEHEM!",W/2,H/2,32,'#ffd93b'); } }
+
+/* ================= STAGE 3: SHEPHERD'S WATCH ================= */
+function initS3(){ const sheep=[]; for(let i=0;i<8;i++) sheep.push({x:300+Math.random()*560,y:120+Math.random()*340,vx:0,vy:0,pen:false,panic:0});
+  S={phase:0,px:480,py:400,sheep,wolf:{x:800,y:200,vx:40,vy:30},secured:0,angelT:0,lights:[],litGot:0,done:false,doneT:0,msg:'',msgT:0};
+  for(let i=0;i<6;i++){ const f=i/5; S.lights.push({x:220+f*620,y:430-f*260,got:false}); } }
+function updateS3(dt){ const t=stageTime;
+  const sp=210;
+  if(keys.ArrowLeft||keys.a)S.px-=sp*dt; if(keys.ArrowRight||keys.d)S.px+=sp*dt;
+  if(keys.ArrowUp||keys.w)S.py-=sp*dt; if(keys.ArrowDown||keys.s)S.py+=sp*dt;
+  S.px=Math.max(20,Math.min(W-20,S.px)); S.py=Math.max(80,Math.min(H-30,S.py));
+  if(S.msgT>0)S.msgT-=dt;
+  if(S.phase===0){
+    for(const sh of S.sheep){ if(sh.pen)continue;
+      // flee from player
+      const dx=sh.x-S.px,dy=sh.y-S.py,d=Math.hypot(dx,dy);
+      if(d<120&&d>0){ sh.vx+=dx/d*300*dt; sh.vy+=dy/d*300*dt; }
+      if(sh.panic>0){ sh.panic-=dt; sh.vx+=(Math.random()-.5)*900*dt; sh.vy+=(Math.random()-.5)*900*dt; }
+      sh.vx*=.98; sh.vy*=.98; sh.x+=sh.vx*dt; sh.y+=sh.vy*dt;
+      sh.x=Math.max(24,Math.min(W-16,sh.x)); sh.y=Math.max(90,Math.min(H-40,sh.y));
+      // pen check
+      if(sh.x<170&&sh.y>=85&&sh.y<=H-35){ sh.pen=true; S.secured++; teams[curTeam].score+=20; stageScore+=20;
+        popup(sh.x,sh.y-16,'+20','#3fa45a'); SFX.baa();
+        if(S.secured>=5){ S.phase=1; S.angelT=3; SFX.angel(); flash=1; flashCol='#fff'; } } }
+    // wolf
+    const wf=S.wolf; wf.x+=wf.vx*dt; wf.y+=wf.vy*dt;
+    if(wf.x<220||wf.x>W-30)wf.vx*=-1; if(wf.y<100||wf.y>H-50)wf.vy*=-1;
+    if(Math.random()<.005){ wf.vx=(Math.random()-.5)*120; wf.vy=(Math.random()-.5)*120; }
+    for(const sh of S.sheep){ if(sh.pen)continue;
+      if(Math.hypot(sh.x-wf.x,sh.y-wf.y)<26){ sh.panic=2.5; sh.vx=(Math.random()-.5)*500; sh.vy=(Math.random()-.5)*500;
+        if(S.msgT<=0){ S.msg='THE WOLF SCATTERED THE SHEEP!'; S.msgT=1.6; SFX.wrong(); } } }
+  } else if(S.phase===1){ S.angelT-=dt; if(S.angelT<=0){ S.phase=2; S.msg='FOLLOW THE LIGHTS TO BETHLEHEM!'; S.msgT=2.5; } }
+  else if(S.phase===2){
+    for(const L of S.lights){ if(L.got)continue;
+      if(Math.hypot(L.x-S.px,L.y-S.py)<34){ L.got=true; S.litGot++; teams[curTeam].score+=10; stageScore+=10;
+        popup(L.x,L.y-16,'+10','#ffd93b'); SFX.collect();
+        if(S.litGot>=S.lights.length&&!S.done){ S.done=true; S.doneT=1.3; } } }
+    if(S.done){ S.doneT-=dt; if(S.doneT<=0) stageCleared(); } } }
+function drawS3(t){ // field
+  ctx.fillStyle='#0d1a0d'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#122412'; for(let i=0;i<40;i++){ ctx.fillRect((i*97)%W,80+((i*53)%(H-120)),3,3); }
+  // pen
+  ctx.fillStyle='#1a3a1a'; ctx.fillRect(0,90,170,H-130);
+  ctx.strokeStyle='#8a5a2a'; ctx.lineWidth=4;
+  for(let y=90;y<H-40;y+=40){ ctx.strokeRect(8,y,12,36); }
+  ctx.beginPath(); ctx.moveTo(4,90); ctx.lineTo(4,H-40); ctx.stroke();
+  txt('PEN',85,75,16,'#ffd93b');
+  // lights path
+  if(S.phase>=2){ for(const L of S.lights){ if(L.got)continue; const p=1+.3*Math.sin(t*4+L.x*.02);
+      drawSpr('star',L.x-14*p,L.y-14*p,5*p); } }
+  // sheep
+  for(const sh of S.sheep){ if(sh.pen)continue; drawSpr('sheep',sh.x-15,sh.y-12,5); }
+  // penned count
+  const penned=S.sheep.filter(s=>s.pen).length;
+  if(penned>0){ ctx.fillStyle='#fff'; for(let i=0;i<penned;i++) ctx.fillRect(20+i*22,H-70,14,14); }
+  // wolf
+  if(S.phase<2) drawSpr('wolf',S.wolf.x-15,S.wolf.y-12,5);
+  // player shepherd + staff
+  drawSpr('joseph',S.px-12,S.py-16,4);
+  ctx.strokeStyle='#8a5a2a'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(S.px+16,S.py-24); ctx.lineTo(S.px+16,S.py+16); ctx.stroke();
+  // angel event
+  if(S.phase===1){ ctx.fillStyle='rgba(255,255,255,'+(0.55*Math.min(1,S.angelT/1.5))+')'; ctx.fillRect(0,0,W,H);
+    drawSpr('angel',W/2-56,H/2-90,16);
+    txtSh('"FEAR NOT, FOR I BRING YOU GOOD NEWS OF GREAT JOY!"',W/2,H/2+60,22,'#ffd93b');
+    txt('- Luke 2:10 -',W/2,H/2+92,16,'#bfe3ff'); }
+  // HUD
+  ctx.fillStyle='rgba(10,10,30,.8)'; ctx.fillRect(0,0,W,56);
+  txtSh("STAGE 3: "+STAGES[2].name,W/2,20,20,'#ffd93b');
+  txt(S.phase<2?('SHEEP SECURED: '+S.secured+' / 5'):(S.phase===1?'BEHOLD!':'FOLLOW THE LIGHTS!'),W/2,42,14,'#bfe3ff');
+  txt(teams[curTeam].name+"  "+teams[curTeam].score,90,H-20,16,teams[curTeam].col,'left');
+  if(S.msgT>0) txtSh(S.msg,W/2,90,20,'#ff8a3b'); }
+
+/* ================= STAGE 4: BEHOLD, A SIGN (maze) ================= */
+let MZ=null;
+function genMaze(cw,ch){ const GW=cw*2+1,GH=ch*2+1; const g=[];
+  for(let y=0;y<GH;y++){ g.push(new Array(GW).fill(1)); }
+  const stack=[[0,0]]; const seen={}; seen['0,0']=1; g[1][1]=0;
+  const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+  while(stack.length){ const [cx,cy]=stack[stack.length-1];
+    const opts=[]; for(const [dx,dy] of dirs){ const nx=cx+dx,ny=cy+dy;
+      if(nx>=0&&ny>=0&&nx<cw&&ny<ch&&!seen[nx+','+ny]) opts.push([dx,dy,nx,ny]); }
+    if(!opts.length){ stack.pop(); continue; }
+    const [dx,dy,nx,ny]=opts[(Math.random()*opts.length)|0];
+    seen[nx+','+ny]=1; g[cy*2+1+dy][cx*2+1+dx]=0; g[ny*2+1][nx*2+1]=0; stack.push([nx,ny]); }
+  return {g,GW,GH,cw,ch}; }
+function initS4(){ MZ=genMaze(11,5);
+  // find exit = farthest floor cell from start (BFS)
+  const {g,GW,GH}=MZ; const dist={}; const q=[[1,1]]; dist['1,1']=0; let far='1,1',fd=0;
+  while(q.length){ const [x,y]=q.shift(); const d=dist[x+','+y];
+    if(d>fd){fd=d;far=x+','+y;}
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx=x+dx,ny=y+dy;
+      if(nx>=0&&ny>=0&&nx<GW&&ny<GH&&g[ny][nx]===0&&!(nx+','+ny in dist)){ dist[nx+','+ny]=d+1; q.push([nx,ny]); } } }
+  const [ex,ey]=far.split(',').map(Number);
+  // gifts in dead ends
+  const gifts=[]; const dead=[];
+  for(let y=1;y<GH-1;y++)for(let x=1;x<GW-1;x++){ if(g[y][x]!==0)continue;
+    let walls=0; for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]) if(g[y+dy][x+dx]===1)walls++;
+    if(walls===3&&!(x===1&&y===1)&&!(x===ex&&y===ey)) dead.push([x,y]); }
+  dead.sort(()=>Math.random()-.5);
+  for(let i=0;i<Math.min(4,dead.length);i++) gifts.push({x:dead[i][0],y:dead[i][1],got:false});
+  S={bcx:1,bcy:1,px:0,py:0,tx:0,ty:0,moving:false,gifts,fuel:150,hint:0,hintT:0,done:false,doneT:0,ex,ey};
+  S.px=20+1*40+20; S.py=80+1*40+20; S.tx=S.px; S.ty=S.py; }
+function cellOpen(x,y){ return MZ.g[y]&&MZ.g[y][x]===0; }
+function updateS4(dt){ S.fuel-=dt; if(S.fuel<0)S.fuel=0;
+  if(S.hintT>0)S.hintT-=dt;
+  const sp=170;
+  if(!S.moving){
+    let dx=0,dy=0;
+    if(keys.ArrowLeft||keys.a)dx=-1; else if(keys.ArrowRight||keys.d)dx=1;
+    else if(keys.ArrowUp||keys.w)dy=-1; else if(keys.ArrowDown||keys.s)dy=1;
+    if(keys.h||keys.H){ if(S.hintT<=0){S.hintT=2; SFX.tick();} }
+    if(dx||dy){ const nx=S.bcx+dx,ny=S.bcy+dy;
+      if(cellOpen(nx,ny)){ S.bcx=nx;S.bcy=ny;S.moving=true; S.tx=20+nx*40+20; S.ty=80+ny*40+20; } }
+  } else {
+    const dx=S.tx-S.px,dy=S.ty-S.py,d=Math.hypot(dx,dy);
+    if(d<sp*dt){ S.px=S.tx;S.py=S.ty;S.moving=false; }
+    else { S.px+=dx/d*sp*dt; S.py+=dy/d*sp*dt; } }
+  // gifts
+  for(const gf of S.gifts){ if(gf.got)continue;
+    if(gf.x===S.bcx&&gf.y===S.bcy){ gf.got=true; teams[curTeam].score+=10; stageScore+=10;
+      popup(S.px,S.py-24,'+10 GIFT!','#ffd93b'); SFX.collect(); } }
+  // exit
+  if(S.bcx===S.ex&&S.bcy===S.ey&&!S.done){ S.done=true; S.doneT=1.3;
+    const bonus=Math.floor(S.fuel/2); if(bonus>0){teams[curTeam].score+=bonus;stageScore+=bonus;popup(W/2,200,'TRAVEL LIGHT BONUS +'+bonus,'#3fa45a');}
+    SFX.fanfare(); }
+  if(S.done){ S.doneT-=dt; if(S.doneT<=0) stageCleared(); } }
+function drawS4(t){ ctx.fillStyle='#0a0a1e'; ctx.fillRect(0,0,W,H);
+  const TS=40;
+  for(let y=0;y<MZ.GH;y++)for(let x=0;x<MZ.GW;x++){
+    if(MZ.g[y][x]===1){ ctx.fillStyle='#1c1c44'; ctx.fillRect(20+x*TS,80+y*TS,TS,TS);
+      ctx.fillStyle='#2a2a5a'; ctx.fillRect(20+x*TS,80+y*TS,TS,4); }
+    else { ctx.fillStyle='#0d0d22'; ctx.fillRect(20+x*TS,80+y*TS,TS,TS); } }
+  // gifts
+  for(const gf of S.gifts){ if(!gf.got) drawSpr('gift',20+gf.x*TS+8,80+gf.y*TS+10,5); }
+  // exit star (glows through)
+  const pul=1+.3*Math.sin(t*3); ctx.globalAlpha=.9;
+  drawSpr('star',20+S.ex*TS+20-14*pul,80+S.ey*TS+20-14*pul,5*pul); ctx.globalAlpha=1;
+  // hint arrow
+  if(S.hintT>0){ const dx=(20+S.ex*TS+20)-S.px,dy=(80+S.ey*TS+20)-S.py; const a=Math.atan2(dy,dx);
+    ctx.save(); ctx.translate(S.px,S.py); ctx.rotate(a); ctx.fillStyle='#ffd93b';
+    ctx.beginPath(); ctx.moveTo(34,0); ctx.lineTo(18,-10); ctx.lineTo(18,10); ctx.fill(); ctx.restore(); }
+  // player
+  drawSpr('joseph',S.px-12,S.py-16,4);
+  // fuel bar
+  ctx.fillStyle='rgba(10,10,30,.85)'; ctx.fillRect(0,0,W,56); ctx.fillRect(0,H-40,W,40);
+  txtSh("STAGE 4: "+STAGES[3].name,W/2,18,20,'#ffd93b');
+  txt("FIND THE MANGER  \u2022  TRAVEL LIGHT: "+Math.ceil(S.fuel)+"s  (H = hint)",W/2,42,14,'#bfe3ff');
+  ctx.fillStyle='#10102a'; ctx.fillRect(240,H-30,480,12); ctx.fillStyle=S.fuel>30?'#3fa45a':'#d64545';
+  ctx.fillRect(240,H-30,480*(S.fuel/150),12);
+  txt(teams[curTeam].name+"  "+teams[curTeam].score,90,H-20,16,teams[curTeam].col,'left');
+  if(S.done){ ctx.fillStyle='rgba(255,217,59,'+Math.min(.6,(1.3-S.doneT))+')'; ctx.fillRect(0,0,W,H);
+    txtSh("YOU FOUND THE CHILD!",W/2,H/2,34,'#ffd93b'); } }
+
+/* ---------------- INTRO / CLEAR / FINAL SCREENS ---------------- */
+function drawScoreboard(y,h){
+  scoreRects=[]; const gap=12,totalW=840,w=(totalW-gap*(teams.length-1))/teams.length,x0=(W-totalW)/2;
+  teams.forEach((tm,i)=>{ const x=x0+i*(w+gap); scoreRects.push({x,y,w,h,i});
+    ctx.fillStyle=buzzedTeam===i?'#263d25':'rgba(10,10,30,.92)';ctx.fillRect(x,y,w,h);ctx.strokeStyle=tm.col;ctx.lineWidth=buzzedTeam===i?4:2;ctx.strokeRect(x,y,w,h);
+    txt(tm.name,x+w/2,y+18,15,tm.col);txt(String(tm.score),x+w/2,y+49,27,'#fff');
+    if(mode==='trivia')txt(i===0?'A = BUZZ':i===1?'SPACE = BUZZ':'L = BUZZ',x+w/2,y+h-10,11,buzzBlocked.has(i)?'#555':'#bfe3ff'); });
+}
+function drawTrivia(t){ starfield(t);const q=currentQuestion();drawScoreboard(12,82);
+  const roundLabel=bonusActive?'CREATION & FLOOD BONUS ROUND':'ROUND '+(stageIdx+1)+' OF 4', total=bonusActive?BONUS_TRIVIA.length:5;
+  txt(roundLabel+'  •  QUESTION '+(triviaIndex+1)+' OF '+total+'  •  '+q.kind,W/2,116,bonusActive?14:16,q.kind.startsWith('BIBLE')?'#ffd93b':'#ff8a3b');
+  ctx.fillStyle='rgba(10,10,30,.92)';ctx.fillRect(55,136,850,340);ctx.strokeStyle='#3d6fd6';ctx.lineWidth=2;ctx.strokeRect(55,136,850,340);
+  wrap(q.prompt,W/2,172,760,28,22,'#fff','center');choiceRects=[];
+  q.choices.forEach((c,i)=>{const row=i>>1,col=i%2,x=92+col*400,y=250+row*70,w=376,h=52,correct=triviaRevealed&&i===q.answer;
+    ctx.fillStyle=correct?'#173b20':'#15152b';ctx.fillRect(x,y,w,h);ctx.strokeStyle=correct?'#3fa45a':'#3d6fd6';ctx.strokeRect(x,y,w,h);txt((i+1)+'. '+c,x+w/2,y+h/2,15,correct?'#7dff91':'#fff');choiceRects.push({x,y,w,h,i});});
+  if(buzzedTeam!==null&&!triviaRevealed)txt('ANSWER TIMER: '+Math.ceil(triviaTimer),W/2,391,24,triviaTimer<=5?'#ff5d5d':'#ffd93b');
+  else if(!triviaRevealed)txt('BUZZ NOW — FIRST ELIGIBLE TEAM LOCKS IN',W/2,391,16,'#bfe3ff');
+  txt(triviaMessage,W/2,423,16,triviaRevealed?'#3fa45a':'#ff8a3b');
+  if(triviaRevealed){txt('ANSWER: '+q.choices[q.answer],W/2,448,16,'#ffd93b');wrap(q.explanation+'  ['+q.reference+']',W/2,475,820,19,13,'#bfe3ff','center');}
+  txt(triviaRevealed?'N / ENTER / TAP = NEXT QUESTION':'1–4 = ANSWER  •  N = SKIP / ANSWER REVEAL',W/2,518,13,'#9a9ab8');
+}
+function drawOperator(t){starfield(t);drawScoreboard(18,76);const high=Math.max(...teams.map(x=>x.score)),leaders=teams.filter(x=>x.score===high).map(x=>x.name).join(' & ');
+  txtSh('TRIVIA ROUND '+(stageIdx+1)+' COMPLETE!',W/2,132,28,'#ffd93b');txt('LEADER'+(leaders.includes(' & ')?'S':'')+': '+leaders,W/2,169,17,'#bfe3ff');
+  txt('LEADING TEAM: CHOOSE WHO OPERATES THE MINI-GAME',W/2,205,18,'#fff');operatorRects=[];
+  teams.forEach((tm,i)=>{const w=220,h=64,x=W/2-(teams.length*230-10)/2+i*230,y=236;ctx.fillStyle='#15152b';ctx.fillRect(x,y,w,h);ctx.strokeStyle=tm.col;ctx.lineWidth=3;ctx.strokeRect(x,y,w,h);txt((i+1)+'. '+tm.name,x+w/2,y+h/2,16,tm.col);operatorRects.push({x,y,w,h,i});});
+  txt('HOST QUICK GUIDE',W/2,340,17,'#ffd93b');wrap('Press 1–3 or tap a team. Choose strategically or share turns fairly; no stage is hard-wired to a team. Next: read the Bible record, recite for the one-time bonus, then begin.',W/2,370,760,22,14,'#fff','center');
+}
+function drawIntro(t){starfield(t);const st=STAGES[stageIdx];ctx.fillStyle='rgba(10,10,30,.9)';ctx.fillRect(55,30,850,480);ctx.strokeStyle='#ffd93b';ctx.lineWidth=3;ctx.strokeRect(55,30,850,480);
+  txtSh('MINI-GAME '+(stageIdx+1)+' OF 4: '+st.name,W/2,62,24,'#ffd93b');txt('NOW OPERATING: '+teams[curTeam].name,W/2,96,17,teams[curTeam].col);
+  ctx.fillStyle='#10102a';ctx.fillRect(84,118,792,180);ctx.strokeStyle='#3d6fd6';ctx.strokeRect(84,118,792,180);txt('BIBLE RECORD — '+st.ref,W/2,140,14,'#bfe3ff');wrap(st.verse,106,168,748,21,14,'#fff','left');
+  wrap('HOW TO PLAY: '+st.how,W/2,320,790,22,15,'#fff','center');const rw=500,rh=40,rx=(W-rw)/2,ry=382;btnRecite={x:rx,y:ry,w:rw,h:rh};ctx.fillStyle=recited?'#173b20':'#3a2a00';ctx.fillRect(rx,ry,rw,rh);ctx.strokeStyle=recited?'#3fa45a':'#ffd93b';ctx.strokeRect(rx,ry,rw,rh);
+  txt(recited?'✓ RECITATION BONUS ALREADY AWARDED':'B: AWARD ONE-TIME SCRIPTURE RECITATION +100',W/2,ry+20,14,recited?'#3fa45a':'#ffd93b');txt('HOST QUICK GUIDE: confirm operator • recite • ENTER / TAP to begin',W/2,450,13,'#bfe3ff');txt('ENTER / TAP = BEGIN MINI-GAME',W/2,482,16,'#3fa45a');}
+
+function drawClear(t){ starfield(t);
+  ctx.fillStyle='rgba(10,10,30,.85)'; ctx.fillRect(120,80,W-240,H-160);
+  ctx.strokeStyle='#ffd93b'; ctx.lineWidth=3; ctx.strokeRect(120,80,W-240,H-160);
+  txtSh("STAGE CLEAR!",W/2,140,40,'#ffd93b');
+  txt("+"+100+" stage bonus  \u2022  "+teams[curTeam].name+" total: "+teams[curTeam].score,W/2,190,18,'#fff');
+  const st=STAGES[stageIdx];
+  txt("BIBLE RECORD \u2014 "+st.ref,W/2,240,15,'#bfe3ff');
+  wrap(st.verse,160,270,W-320,24,15,'#fff','left');
+  txt(teams.map(tm=>tm.name+": "+tm.score).join("    |    "),W/2,H-140,teams.length===3?16:20,'#ffd93b');
+  const blink=Math.floor(t*2)%2===0;
+  if(blink) txt("ENTER / TAP = CONTINUE",W/2,H-100,18,'#3fa45a'); }
+
+function drawFinal(t){ starfield(t);
+  ctx.fillStyle='rgba(10,10,30,.88)'; ctx.fillRect(80,50,W-160,H-100);
+  ctx.strokeStyle='#ffd93b'; ctx.lineWidth=3; ctx.strokeRect(80,50,W-160,H-100);
+  txtSh("THE STORY IS TRUE",W/2,100,36,'#ffd93b');
+  drawSpr('angel',W/2-56,130,14);
+  const high=Math.max(...teams.map(tm=>tm.score)), winners=teams.filter(tm=>tm.score===high);
+  teams.forEach((tm,i)=>txt(tm.name+"  "+tm.score,W/2+(i-(teams.length-1)/2)*270,300,teams.length===3?19:24,tm.col));
+  let banner=winners.length>1?winners.map(tm=>tm.name).join(' & ')+" TIE!":winners[0].name+" WINS!";
+  txtSh(banner,W/2,344,26,'#fff');
+  txt("\u2014 "+VERSES.finref+" \u2014",W/2,392,15,'#bfe3ff');
+  wrap(VERSES.fin,140,420,W-280,24,17,'#ffd93b','left');
+  txt("Did you know? The STAR and the WISE MEN are in Matthew 2 \u2014 Luke tells the SHEPHERDS\u2019 story!",W/2,478,13,'#9a9ab8');
+  const blink=Math.floor(t*2)%2===0;
+  if(blink) txt("PRESS R / TAP = PLAY AGAIN",W/2,H-64,16,'#3fa45a'); }
+
+/* ---------------- MAIN LOOP ---------------- */
+let last=0, gT=0;
+function loop(ts){ requestAnimationFrame(loop); const dt=Math.min(.05,(ts-last)/1000||0); last=ts; gT+=dt;
+  musicUpdate(dt);
+  ctx.save();
+  if(shake>0){ shake-=dt*30; ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake); }
+  if(flash>0){ flash-=dt*2; }
+  if(mode==='title'){ starfield(gT);
+    // title art
+    drawSpr('star',W/2-40,86,16);
+    txtSh("BETHLEHEM BOUND",W/2,220,52,'#ffd93b');
+    txt("A CHRISTMAS STORY ARCADE",W/2,266,20,'#bfe3ff');
+    txt("4 trivia rounds \u2022 4 mini-games \u2022 2 or 3 teams",W/2,300,15,'#9a9ab8');
+    drawSpr('mary',180,360,6); drawSpr('joseph',240,360,6); drawSpr('sheep',620,380,6); drawSpr('wolf',700,380,6); drawSpr('manger',440,368,6);
+    const blink=Math.floor(gT*2)%2===0;
+    if(blink) txt("PRESS ENTER OR TAP TO START",W/2,470,20,'#3fa45a');
+    txt("M = mute  \u2022  made for Awana Wednesday night",W/2,H-24,12,'#6a6a8a');
+  }
+  else if(mode==='trivia'){ updateTrivia(dt); drawTrivia(gT); }
+  else if(mode==='operator'){ drawOperator(gT); }
+  else if(mode==='intro'){ drawIntro(gT); }
+  else if(mode==='play'){ stageTime+=dt;
+    if(!paused){ if(stageIdx===0)updateS1(dt); else if(stageIdx===1)updateS2(dt); else if(stageIdx===2)updateS3(dt); else updateS4(dt); }
+    if(stageIdx===0)drawS1(gT); else if(stageIdx===1)drawS2(gT); else if(stageIdx===2)drawS3(gT); else drawS4(gT);
+    drawPopups(dt);
+    // team banner
+    txt(teams[curTeam].name+" OPERATING",W-140,20,14,teams[curTeam].col);
+    txt("P = pause  \u2022  M = mute",W-140,H-14,11,'#6a6a8a');
+    if(paused){ ctx.fillStyle='rgba(0,0,0,.6)'; ctx.fillRect(0,0,W,H);
+      txtSh("PAUSED",W/2,H/2-20,40,'#ffd93b');
+      txt("P = resume  \u2022  R = restart stage  \u2022  M = mute",W/2,H/2+30,16,'#fff'); }
+  }
+  else if(mode==='stageclearwait'){ /* brief pause before clear screen */ }
+  else if(mode==='clear'){ drawClear(gT); }
+  else if(mode==='final'){ drawFinal(gT); }
+  if(flash>0){ ctx.fillStyle=flashCol; ctx.globalAlpha=Math.min(.7,flash); ctx.fillRect(0,0,W,H); ctx.globalAlpha=1; }
+  ctx.restore();
+}
+requestAnimationFrame(loop);
+window.__BETHLEHEM_TEST__={
+  getState:()=>({mode,stageIdx,triviaIndex,buzzedTeam,triviaTimer,triviaRevealed,curTeam,bonusEnabled,bonusActive,teams:teams.map(t=>({...t})),blocked:[...buzzBlocked]}),
+  start:(count=2,bonus=false)=>{ teams=TEAM_COLORS.slice(0,count).map((col,i)=>({name:'TEAM '+(i+1),score:0,col}));bonusEnabled=bonus;startGame(); },
+  startBonus:()=>startTriviaRound(true),
+  buzzTeam,chooseTriviaAnswer,skipTrivia,chooseOperator,awardRecite,
+  setScores:scores=>scores.forEach((score,i)=>{if(teams[i])teams[i].score=score;})
+};
+</script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 // Awana Retro Arcade — Offline Service Worker
-const CACHE_NAME = 'awanacade-v35';
+const CACHE_NAME = 'awanacade-v36';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -14,6 +14,7 @@ const ASSETS_TO_CACHE = [
   './enchanted-library.html',
   './docs/PHYSICAL_GAMES.md',
   './games/arctic_extraction.html',
+  './games/bethlehem_bound.html',
   './games/royalty_runway.html',
   './games/creation_architect.html',
   './games/cosmic_arcade_shooter.html',
