@@ -17,10 +17,10 @@ function jsonConst(name) {
 
 test('Bethlehem Bound has one playable cabinet and a fresh offline cache entry', () => {
   const games = hub.slice(hub.indexOf('id="arcade-games"'), hub.indexOf('id="theme-displays"'));
-  assert.equal((games.match(/href="games\/bethlehem_bound\.html\?v=1"/g) || []).length, 1);
+  assert.equal((games.match(/href="games\/bethlehem_bound\.html\?v=2"/g) || []).length, 1);
   assert.match(games, /BETHLEHEM BOUND/);
   assert.match(hub, /23 PLAYABLE GAMES • 7 THEMES/);
-  assert.match(sw, /awanacade-v36/);
+  assert.match(sw, /awanacade-v37/);
   assert.match(sw, /'\.\/games\/bethlehem_bound\.html'/);
 });
 
@@ -61,22 +61,22 @@ test('four rounds contain five non-repeating trivia questions each', () => {
   }
 });
 
-test('Bible trivia stays the majority and eight fun riddles are explicitly non-biblical', () => {
+test('Bible trivia stays the majority while holiday fun stays kid-friendly', () => {
   const questions = jsonConst('TRIVIA');
   const bible = questions.filter(q => q.kind === 'BIBLE');
-  const fun = questions.filter(q => q.kind === 'FUN RIDDLE');
+  const fun = questions.filter(q => q.kind !== 'BIBLE');
   assert.equal(bible.length, 12);
   assert.equal(fun.length, 8);
   bible.forEach(q => assert.match(q.reference, /^(Luke|Matthew) [12]:\d+/));
-  fun.forEach(q => {
-    assert.equal(q.reference, 'NON-BIBLICAL');
-    assert.match(q.prompt, /^FUN RIDDLE \(NOT SCRIPTURE\):/);
-  });
+  fun.forEach(q => assert.equal(q.reference, 'HOLIDAY FUN'));
+  assert.doesNotMatch(html, /NON-BIBLICAL|NOT SCRIPTURE/i);
+  bible.forEach(q => assert.match(q.prompt, /^According to (the Bible|Scripture|Luke|Matthew)/));
   assert.deepEqual(fun.map(q => q.choices[q.answer]), [
-    'The Elf-abet', 'It doesn’t have legs', 'Candy canes', 'Santa Pause',
-    'Elfies', 'A puddle', 'They felt crummy', 'A little shaken'
+    'Max', 'It doesn’t have legs', 'Olaf', 'Santa Pause',
+    'A silver sleigh bell', 'A puddle', 'Six', 'They felt crummy'
   ]);
   assert.equal(jsonConst('RIDDLE_SWAP_BANK').length, 12);
+  assert.equal(jsonConst('HOLIDAY_TRIVIA_SWAP_BANK').length, 11);
   const coverage = bible.map(q => q.reference).join(' ');
   for (const chapter of ['Luke 1:', 'Luke 2:', 'Matthew 1:', 'Matthew 2:']) assert.match(coverage, new RegExp(chapter));
   assert.doesNotMatch(bible.map(q => `${q.prompt} ${q.explanation}`).join(' '), /exactly three wise men|innkeeper said|in a stable|wise men.*manger/i);

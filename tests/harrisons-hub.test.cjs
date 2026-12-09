@@ -19,7 +19,7 @@ test('Harrison’s Path appears once as a distinct creative game cabinet', () =>
 
 test('Harrison’s Path and dashboard are precached for fresh-query offline launches', () => {
   const sw = read('sw.js');
-  assert.match(sw, /awanacade-v36/);
+  assert.match(sw, /awanacade-v37/);
   assert.match(sw, /'\.\/games\/harrisons_path\.html'/);
   assert.match(sw, /ignoreSearch:\s*true/);
 });

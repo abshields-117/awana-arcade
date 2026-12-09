@@ -113,26 +113,26 @@ const STAGES = [
 
 /* Five fixed questions per round: deterministic order, no repeats. */
 const TRIVIA = [
-  {"id":"r1q1","round":1,"kind":"BIBLE","reference":"Luke 1:26-27","prompt":"Who was sent by God to speak to Mary?","choices":["Gabriel","Michael","Joseph","Zechariah"],"answer":0,"explanation":"God sent the angel Gabriel to Mary in Nazareth."},
-  {"id":"r1q2","round":1,"kind":"FUN RIDDLE","reference":"NON-BIBLICAL","prompt":"FUN RIDDLE (NOT SCRIPTURE): What do elves learn at school?","choices":["The Elf-abet","Snow-cial studies","Gift wrapping","Sleigh math"],"answer":0,"explanation":"The Elf-abet is wordplay on the alphabet, with “elf” at the start."},
-  {"id":"r1q3","round":1,"kind":"BIBLE","reference":"Luke 1:31-33","prompt":"What name did Gabriel say Mary should give her son?","choices":["John","Jesus","David","Emmanuel"],"answer":1,"explanation":"Gabriel told Mary, ‘You shall call his name Jesus.’"},
-  {"id":"r1q4","round":1,"kind":"BIBLE","reference":"Matthew 1:20-21","prompt":"How did the Lord's angel speak to Joseph?","choices":["In a dream","From a boat","At the temple","Through a king"],"answer":0,"explanation":"An angel of the Lord appeared to Joseph in a dream."},
-  {"id":"r1q5","round":1,"kind":"FUN RIDDLE","reference":"NON-BIBLICAL","prompt":"FUN RIDDLE (NOT SCRIPTURE): Why can’t the Christmas tree stand up?","choices":["It is too sleepy","It doesn’t have legs","Its lights are heavy","It lost its roots"],"answer":1,"explanation":"The silly answer treats a tree like a person who would need legs to stand."},
-  {"id":"r2q1","round":2,"kind":"BIBLE","reference":"Luke 2:1-5","prompt":"Why did Joseph travel to Bethlehem?","choices":["For a registration","For a race","To buy sheep","To meet Herod"],"answer":0,"explanation":"Joseph went to be registered because he was from David's house and line."},
-  {"id":"r2q2","round":2,"kind":"FUN RIDDLE","reference":"NON-BIBLICAL","prompt":"FUN RIDDLE (NOT SCRIPTURE): What do gingerbread men use when they hurt their leg?","choices":["Cookie crutches","Candy canes","Icing packs","Gumdrop boots"],"answer":1,"explanation":"Candy canes sound like walking canes, making them a sweet gingerbread aid."},
-  {"id":"r2q3","round":2,"kind":"BIBLE","reference":"Luke 2:7","prompt":"Where did Mary lay Jesus after wrapping him?","choices":["A throne","A manger","A basket","A boat"],"answer":1,"explanation":"Luke says Mary laid Jesus in a manger because there was no place in the guest room."},
-  {"id":"r2q4","round":2,"kind":"BIBLE","reference":"Matthew 1:22-23","prompt":"What does the name Immanuel mean?","choices":["King forever","God with us","Prince of Rome","Light of stars"],"answer":1,"explanation":"Matthew explains that Immanuel means ‘God with us.’"},
-  {"id":"r2q5","round":2,"kind":"FUN RIDDLE","reference":"NON-BIBLICAL","prompt":"FUN RIDDLE (NOT SCRIPTURE): What do you call Santa when he stops moving?","choices":["Santa Pause","Santa Freeze","Santa Rest","Santa Stop"],"answer":0,"explanation":"Santa Pause sounds like “Santa Claus,” while pause means to stop briefly."},
-  {"id":"r3q1","round":3,"kind":"BIBLE","reference":"Luke 2:8-12","prompt":"Who heard the angel's good news near Bethlehem?","choices":["Fishermen","Shepherds","Soldiers","Sailors"],"answer":1,"explanation":"Shepherds keeping watch over their flock heard the good news."},
-  {"id":"r3q2","round":3,"kind":"BIBLE","reference":"Luke 2:10-11","prompt":"The angel announced a Savior. What title followed?","choices":["Christ the Lord","Caesar the Great","Priest of Rome","Governor of Judea"],"answer":0,"explanation":"The angel said the Savior is Christ the Lord."},
-  {"id":"r3q3","round":3,"kind":"FUN RIDDLE","reference":"NON-BIBLICAL","prompt":"FUN RIDDLE (NOT SCRIPTURE): What kind of photos do elves take?","choices":["Shelfies","Elfies","Snow shots","Sleigh snaps"],"answer":1,"explanation":"Elfies is a playful elf version of selfies."},
-  {"id":"r3q4","round":3,"kind":"BIBLE","reference":"Luke 2:13-14","prompt":"What appeared with the angel praising God?","choices":["A heavenly host","A Roman army","Three kings","A choir from Nazareth"],"answer":0,"explanation":"A multitude of the heavenly host praised God."},
-  {"id":"r3q5","round":3,"kind":"FUN RIDDLE","reference":"NON-BIBLICAL","prompt":"FUN RIDDLE (NOT SCRIPTURE): What do you call a snowman in the summer?","choices":["A puddle","A snow vacation","A cold drink","A beach ball"],"answer":0,"explanation":"Warm summer weather melts a snowman into a puddle."},
-  {"id":"r4q1","round":4,"kind":"BIBLE","reference":"Luke 2:15-16","prompt":"What did the shepherds do after the angels left?","choices":["Went to Bethlehem","Went fishing","Visited Herod","Returned to sleep"],"answer":0,"explanation":"They hurried to Bethlehem and found Mary, Joseph, and the baby."},
-  {"id":"r4q2","round":4,"kind":"BIBLE","reference":"Matthew 2:1-2","prompt":"Who came from the east asking about the king of the Jews?","choices":["Magi","Shepherds","Roman guards","Fishermen"],"answer":0,"explanation":"Matthew calls them magi and does not state their number."},
-  {"id":"r4q3","round":4,"kind":"FUN RIDDLE","reference":"NON-BIBLICAL","prompt":"FUN RIDDLE (NOT SCRIPTURE): Why did the Christmas cookies go to the doctor?","choices":["They felt crummy","They lost their chips","They were half-baked","Their icing itched"],"answer":0,"explanation":"Crummy can mean feeling unwell, and cookies also make crumbs."},
-  {"id":"r4q4","round":4,"kind":"BIBLE","reference":"Matthew 2:9-11","prompt":"Where did the magi enter when they saw the child?","choices":["A house","A palace","A synagogue","A ship"],"answer":0,"explanation":"Matthew says they entered a house and saw the child with Mary."},
-  {"id":"r4q5","round":4,"kind":"FUN RIDDLE","reference":"NON-BIBLICAL","prompt":"FUN RIDDLE (NOT SCRIPTURE): How does the snow globe feel this year?","choices":["A little shaken","Completely snowed in","Bright and sunny","Ready to roll"],"answer":0,"explanation":"A snow globe gets shaken to swirl the snow, so it feels “a little shaken.”"}
+  {"id":"r1q1","round":1,"kind":"BIBLE","reference":"Luke 1:26-27","prompt":"According to the Bible, who was sent by God to speak to Mary?","choices":["Gabriel","Michael","Joseph","Zechariah"],"answer":0,"explanation":"God sent the angel Gabriel to Mary in Nazareth."},
+  {"id":"r1q2","round":1,"kind":"HOLIDAY TRIVIA","reference":"HOLIDAY FUN","prompt":"What is the name of the Grinch’s loyal dog?","choices":["Max","Buddy","Sven","Rex"],"answer":0,"explanation":"The Grinch’s loyal dog is named Max."},
+  {"id":"r1q3","round":1,"kind":"BIBLE","reference":"Luke 1:31-33","prompt":"According to Scripture, what name did Gabriel say Mary should give her son?","choices":["John","Jesus","David","Emmanuel"],"answer":1,"explanation":"Gabriel told Mary, ‘You shall call his name Jesus.’"},
+  {"id":"r1q4","round":1,"kind":"BIBLE","reference":"Matthew 1:20-21","prompt":"According to Matthew, how did the Lord’s angel speak to Joseph?","choices":["In a dream","From a boat","At the temple","Through a king"],"answer":0,"explanation":"An angel of the Lord appeared to Joseph in a dream."},
+  {"id":"r1q5","round":1,"kind":"FUN RIDDLE","reference":"HOLIDAY FUN","prompt":"Why can’t the Christmas tree stand up?","choices":["It is too sleepy","It doesn’t have legs","Its lights are heavy","It lost its roots"],"answer":1,"explanation":"The silly answer treats a tree like a person who would need legs to stand."},
+  {"id":"r2q1","round":2,"kind":"BIBLE","reference":"Luke 2:1-5","prompt":"According to Luke, why did Joseph travel to Bethlehem?","choices":["For a registration","For a race","To buy sheep","To meet Herod"],"answer":0,"explanation":"Joseph went to be registered because he was from David's house and line."},
+  {"id":"r2q2","round":2,"kind":"HOLIDAY TRIVIA","reference":"HOLIDAY FUN","prompt":"In Frozen, what is the name of the snowman who loves warm hugs?","choices":["Olaf","Sven","Kristoff","Marshmallow"],"answer":0,"explanation":"Olaf is the friendly snowman who dreams about warm hugs."},
+  {"id":"r2q3","round":2,"kind":"BIBLE","reference":"Luke 2:7","prompt":"According to Scripture, where did Mary lay Jesus after wrapping him?","choices":["A throne","A manger","A basket","A boat"],"answer":1,"explanation":"Luke says Mary laid Jesus in a manger because there was no place in the guest room."},
+  {"id":"r2q4","round":2,"kind":"BIBLE","reference":"Matthew 1:22-23","prompt":"According to Matthew, what does the name Immanuel mean?","choices":["King forever","God with us","Prince of Rome","Light of stars"],"answer":1,"explanation":"Matthew explains that Immanuel means ‘God with us.’"},
+  {"id":"r2q5","round":2,"kind":"FUN RIDDLE","reference":"HOLIDAY FUN","prompt":"What do you call Santa when he stops moving?","choices":["Santa Pause","Santa Freeze","Santa Rest","Santa Stop"],"answer":0,"explanation":"Santa Pause sounds like “Santa Claus,” while pause means to stop briefly."},
+  {"id":"r3q1","round":3,"kind":"BIBLE","reference":"Luke 2:8-12","prompt":"According to Luke, who heard the angel’s good news near Bethlehem?","choices":["Fishermen","Shepherds","Soldiers","Sailors"],"answer":1,"explanation":"Shepherds keeping watch over their flock heard the good news."},
+  {"id":"r3q2","round":3,"kind":"BIBLE","reference":"Luke 2:10-11","prompt":"According to Scripture, the angel announced a Savior. What title followed?","choices":["Christ the Lord","Caesar the Great","Priest of Rome","Governor of Judea"],"answer":0,"explanation":"The angel said the Savior is Christ the Lord."},
+  {"id":"r3q3","round":3,"kind":"HOLIDAY TRIVIA","reference":"HOLIDAY FUN","prompt":"In The Polar Express, what first gift of Christmas does the boy choose?","choices":["A silver sleigh bell","A golden ticket","A toy train","A red scarf"],"answer":0,"explanation":"He chooses a silver bell from Santa’s sleigh."},
+  {"id":"r3q4","round":3,"kind":"BIBLE","reference":"Luke 2:13-14","prompt":"According to Luke, what appeared with the angel praising God?","choices":["A heavenly host","A Roman army","Three kings","A choir from Nazareth"],"answer":0,"explanation":"A multitude of the heavenly host praised God."},
+  {"id":"r3q5","round":3,"kind":"FUN RIDDLE","reference":"HOLIDAY FUN","prompt":"What do you call a snowman in the summer?","choices":["A puddle","A snow vacation","A cold drink","A beach ball"],"answer":0,"explanation":"Warm summer weather melts a snowman into a puddle."},
+  {"id":"r4q1","round":4,"kind":"BIBLE","reference":"Luke 2:15-16","prompt":"According to Scripture, what did the shepherds do after the angels left?","choices":["Went to Bethlehem","Went fishing","Visited Herod","Returned to sleep"],"answer":0,"explanation":"They hurried to Bethlehem and found Mary, Joseph, and the baby."},
+  {"id":"r4q2","round":4,"kind":"BIBLE","reference":"Matthew 2:1-2","prompt":"According to Matthew, who came from the east asking about the king of the Jews?","choices":["Magi","Shepherds","Roman guards","Fishermen"],"answer":0,"explanation":"Matthew calls them magi and does not state their number."},
+  {"id":"r4q3","round":4,"kind":"HOLIDAY TRIVIA","reference":"HOLIDAY FUN","prompt":"How many points or sides does every real snowflake have?","choices":["Four","Five","Six","Eight"],"answer":2,"explanation":"Ice crystals form with six-fold symmetry, so snowflakes have six sides or points."},
+  {"id":"r4q4","round":4,"kind":"BIBLE","reference":"Matthew 2:9-11","prompt":"According to Scripture, where did the magi enter when they saw the child?","choices":["A house","A palace","A synagogue","A ship"],"answer":0,"explanation":"Matthew says they entered a house and saw the child with Mary."},
+  {"id":"r4q5","round":4,"kind":"FUN RIDDLE","reference":"HOLIDAY FUN","prompt":"Why did the Christmas cookies go to the doctor?","choices":["They felt crummy","They lost their chips","They were half-baked","Their icing itched"],"answer":0,"explanation":"Crummy can mean feeling unwell, and cookies also make crumbs."}
 ];
 
 /* Optional final bonus: Bible record only, no invented arcade framing. */
@@ -147,9 +147,7 @@ const BONUS_TRIVIA = [
   {"id":"bq8","kind":"BIBLE BONUS","reference":"Genesis 7:12","prompt":"How long did rain fall in the Flood account?","choices":["7 days","12 days","30 days","40 days and 40 nights"],"answer":3,"explanation":"Genesis records rain on the earth for 40 days and 40 nights."}
 ];
 
-/* RIDDLE SWAP BANK — unused sheet entries for easy future substitutions.
-   When moving one into TRIVIA, add four choices, kind="FUN RIDDLE",
-   reference="NON-BIBLICAL", and a short wordplay explanation. */
+/* Extra question bank for easy future substitutions. */
 const RIDDLE_SWAP_BANK = [
   ["What laundry detergent does Santa use?","Yule Tide"],
   ["What did the gingerbread man put on his bed?","Cookie sheets"],
@@ -163,6 +161,19 @@ const RIDDLE_SWAP_BANK = [
   ["What do you get when you cross a bird with a turtle?","Turtle Dove"],
   ["What are Christmas trees’ favorite treats?","Ornaments"],
   ["Who delivers Christmas presents to dogs?","Santa Paws"]
+];
+const HOLIDAY_TRIVIA_SWAP_BANK = [
+  ["In Frosty the Snowman, what is Frosty’s nose made of?","A button"],
+  ["What are the traditional colors of a classic candy cane?","Red and white"],
+  ["What vegetable is often left for Santa’s reindeer?","Carrots"],
+  ["In Elf, what topping does Buddy put on his spaghetti?","Maple syrup"],
+  ["How many sizes does the Grinch’s heart grow?","Three sizes"],
+  ["What was the first holiday song played in outer space?","Jingle Bells"],
+  ["What is given on the first day of The Twelve Days of Christmas?","A partridge in a pear tree"],
+  ["True or false: only male reindeer grow antlers.","False"],
+  ["Which organization tracks Santa’s flight?","NORAD"],
+  ["What season is Christmas in Australia?","Summer"],
+  ["What holiday treat was shaped like a shepherd’s staff?","A candy cane"]
 ];
 
 /* ---------------- PALETTE & SPRITES ---------------- */

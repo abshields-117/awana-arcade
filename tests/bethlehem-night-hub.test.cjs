@@ -17,7 +17,7 @@ test('Bethlehem Night is listed once under Themes and not among playable games',
 
 test('Bethlehem Night is included in a fresh offline cache',()=>{
  const sw=read('sw.js');
- assert.match(sw,/awanacade-v36/);
+ assert.match(sw,/awanacade-v37/);
  assert.match(sw,/'\.\/games\/bethlehem_night\.html'/);
  assert.match(sw,/ignoreSearch:\s*true/);
 });

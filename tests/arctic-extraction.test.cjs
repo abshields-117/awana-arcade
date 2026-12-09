@@ -18,7 +18,7 @@ test('Arctic Extraction appears once as a distinct creative game cabinet', () =>
 
 test('Arctic Extraction game file exists, is standalone, and precached for offline launches', () => {
   const sw = read('sw.js');
-  assert.match(sw, /awanacade-v36/);
+  assert.match(sw, /awanacade-v37/);
   assert.match(sw, /'\.\/games\/arctic_extraction\.html'/);
   assert.match(sw, /'\.\/js\/three\.min\.js'/);
   assert.match(sw, /'\.\/js\/peerjs\.min\.js'/);
