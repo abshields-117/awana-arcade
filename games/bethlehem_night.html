@@ -115,7 +115,7 @@
 </head>
 <body>
 <a class="arcade-menu" href="../arcade.html" aria-label="Back to Awanacade arcade menu">[ ← ARCADE MENU ]</a>
-<canvas id="c" role="img" aria-label="Animated pixel-art Bethlehem night scene with a manger, shepherds, flocks, hills, and a traditional artistic star and cave setting"></canvas>
+<canvas id="c" role="img" aria-label="Animated pixel-art Bethlehem night scene with snow, a decorated Christmas tree, a few sheep in Santa hats, faint hut lights, a manger, shepherds, flocks, hills, and a traditional artistic star and cave setting"></canvas>
 <div id="crt" aria-hidden="true"></div>
 <div id="hud" aria-label="Scene controls">
   <button id="btnPause" class="pill active" type="button" aria-label="Pause scene" aria-pressed="false" title="Pause or resume animation (P)">[P] Pause</button>
@@ -149,6 +149,9 @@ const STAR_X = CAVE_X;
 const STAR_Y = 36;
 const CAMP_X = Math.floor(W * 0.24);
 const CAMP_Y = 222;
+// The seasonal tree stands beyond the cave's 26-pixel rocky edge, not in the Nativity scene.
+const CHRISTMAS_TREE_X = CAVE_X + 43;
+const CHRISTMAS_TREE_Y = 163;
 
 // Controls
 let firefliesOn = true;
@@ -350,6 +353,18 @@ for (let i = 0; i < 6; i++) {
   });
 }
 
+// Light snowfall crosses the whole scene; movement uses dt so every pause mode freezes it.
+const snowflakes = [];
+for (let i = 0; i < Math.floor(W * 0.09); i++) {
+  snowflakes.push({
+    x: rand(0, W),
+    y: rand(0, H),
+    speed: rand(0.08, 0.22),
+    drift: rand(-0.035, 0.035),
+    size: Math.random() < 0.22 ? 2 : 1,
+  });
+}
+
 const shootingStars = [];
 let shootTimer = rand(9000, 18000);
 function spawnShootingStar(sx, sy) {
@@ -400,7 +415,11 @@ const townBuildings = [];
         });
       }
     }
-    townBuildings.push({ x: cx, y: baseY - bh, w: bw, h: bh, hasDome, wins, shade: randI(-3, 4) });
+    townBuildings.push({
+      x: cx, y: baseY - bh, w: bw, h: bh, hasDome, wins,
+      shade: randI(-3, 4),
+      christmasLights: townBuildings.length % 4 === 1,
+    });
     cx += bw + randI(1, 5);
   }
 })();
@@ -479,6 +498,7 @@ for (let i = 0; i < 26; i++) {
 //  ANIMATED PASTURE ANIMALS (ADULT & YOUNG SPRING LAMBS + GOATS)
 // ═══════════════════════════════════════
 const animals = [];
+const SANTA_HAT_SHEEP_COUNT = 3;
 (function generateAnimals() {
   // Mid-pasture flock (slightly smaller/further away)
   const midFlock = [
@@ -507,6 +527,7 @@ const animals = [];
     { kind: 'goat',  x: W * 0.40, y: 252 },
   ];
 
+  let sheepOrdinal = 0;
   for (const a of [...midFlock, ...foreFlock]) {
     const isMid = a.y < 195;
     animals.push({
@@ -521,6 +542,7 @@ const animals = [];
       hopY: 0,
       hopVy: 0,
       scale: isMid ? 0.85 : 1.0,
+      santaHat: a.kind === 'sheep' && sheepOrdinal++ < SANTA_HAT_SHEEP_COUNT,
     });
   }
 })();
@@ -630,12 +652,25 @@ function drawBethlehemVillage(t) {
       ctx.fillRect(b.x + 2, b.y - 2, b.w - 4, 2);
       ctx.fillRect(b.x + 4, b.y - 3, b.w - 8, 1);
     }
+    if (b.christmasLights) drawHutChristmasLights(b, t);
     // Warm flickering oil-lamp windows
     for (const w of b.wins) {
       const fl = 0.65 + 0.35 * Math.sin(t * 0.002 + w.ph);
       ctx.fillStyle = `rgba(255, 205, 105, ${(fl * 0.72).toFixed(2)})`;
       ctx.fillRect(w.x, w.y, 1, 2);
     }
+  }
+}
+
+function drawHutChristmasLights(building, t) {
+  const colors = [[255, 90, 75], [95, 190, 255], [255, 220, 85]];
+  for (let x = building.x + 1, i = 0; x < building.x + building.w - 1; x += 3, i++) {
+    const pulse = 0.65 + 0.35 * Math.sin(t * 0.0014 + building.x + i);
+    const [r, g, b] = colors[i % colors.length];
+    ctx.fillStyle = `rgba(${r},${g},${b},${(0.07 * pulse).toFixed(3)})`;
+    ctx.fillRect(x - 1, building.y - 2, 3, 3);
+    ctx.fillStyle = `rgba(${r},${g},${b},${(0.34 * pulse).toFixed(3)})`;
+    ctx.fillRect(x, building.y - 1, 1, 1);
   }
 }
 
@@ -746,6 +781,40 @@ function drawNativityCave(t) {
   ctx.fillRect(cx, cy - 20, 1, 1);
   ctx.fillStyle = `rgba(255, 225, 130, ${(0.30 * glowPulse).toFixed(2)})`;
   ctx.fillRect(cx - 1, cy - 21, 3, 3);
+}
+
+// Decorated evergreen outside the rocky cave/Nativity boundary.
+function drawChristmasTree(t) {
+  const x = CHRISTMAS_TREE_X;
+  const y = CHRISTMAS_TREE_Y;
+  ctx.fillStyle = '#563b29';
+  ctx.fillRect(x - 1, y - 5, 3, 6);
+  ctx.fillStyle = '#123b2f';
+  ctx.fillRect(x - 5, y - 14, 11, 5);
+  ctx.fillRect(x - 8, y - 10, 17, 5);
+  ctx.fillRect(x - 11, y - 6, 23, 5);
+  ctx.fillStyle = '#1d5a42';
+  ctx.fillRect(x - 2, y - 19, 5, 5);
+  ctx.fillRect(x - 5, y - 13, 7, 2);
+  ctx.fillRect(x - 8, y - 8, 10, 2);
+
+  const ornaments = [
+    [-3, -13, '#ef5b55'], [4, -11, '#ffd45c'], [-6, -7, '#79bfff'],
+    [1, -6, '#ef5b55'], [7, -4, '#ffd45c'], [-2, -16, '#79bfff'],
+  ];
+  for (let i = 0; i < ornaments.length; i++) {
+    const [ox, oy, color] = ornaments[i];
+    const glow = 0.10 + 0.05 * Math.sin(t * 0.002 + i);
+    ctx.fillStyle = `rgba(255,240,175,${glow.toFixed(3)})`;
+    ctx.fillRect(x + ox - 1, y + oy - 1, 3, 3);
+    ctx.fillStyle = color;
+    ctx.fillRect(x + ox, y + oy, 1, 1);
+  }
+  ctx.fillStyle = '#ffe27a';
+  ctx.fillRect(x, y - 23, 1, 7);
+  ctx.fillRect(x - 3, y - 21, 7, 1);
+  ctx.fillRect(x - 2, y - 22, 1, 1);
+  ctx.fillRect(x + 2, y - 22, 1, 1);
 }
 
 // Draw gnarled olive trees & slender cypress trees (gentle breeze sway)
@@ -880,6 +949,18 @@ function drawShepherdCamp(t, dt) {
   ctx.fillRect(s3x + 2, s3y - 10, 1, 4);
 }
 
+function drawSantaHat(headX, headY, dir, scale) {
+  const far = scale < 0.9;
+  const tipX = headX - dir * (far ? 1 : 2);
+  ctx.fillStyle = '#f4f1e8';
+  ctx.fillRect(headX - 1, headY - 1, far ? 3 : 4, 1);
+  ctx.fillStyle = '#c8323c';
+  ctx.fillRect(headX, headY - 3, far ? 2 : 3, 2);
+  ctx.fillRect(tipX, headY - 2, 2, 1);
+  ctx.fillStyle = '#fffaf0';
+  ctx.fillRect(tipX - (dir > 0 ? 1 : 0), headY - 2, 1, 1);
+}
+
 // Update & draw walking/grazing adult sheep, spring lambs & goats
 function updateAndDrawAnimals(dt) {
   const step = dt / 16.67;
@@ -956,6 +1037,7 @@ function updateAndDrawAnimals(dt) {
       const hy = grazing ? ay - 1 : (resting ? ay - 3 : ay - 4);
       ctx.fillStyle = '#33313d';
       ctx.fillRect(hx, hy, 2, 2);
+      if (a.santaHat) drawSantaHat(hx, hy, d, a.scale);
     } else if (a.kind === 'lamb') {
       const bodyY = resting ? ay - 2 : ay - 3;
       ctx.fillStyle = '#e2e6ee';
@@ -991,6 +1073,22 @@ function updateAndDrawAnimals(dt) {
       ctx.fillStyle = '#c8bca8';
       ctx.fillRect(hx, hy - 1, 1, 1);
     }
+  }
+}
+
+function drawSnowflakes(dt) {
+  const step = dt / 16.67;
+  for (const flake of snowflakes) {
+    flake.y += flake.speed * step;
+    flake.x += flake.drift * step;
+    if (flake.y > H + 2) {
+      flake.y = -2;
+      flake.x = rand(0, W);
+    }
+    if (flake.x < -2) flake.x = W + 1;
+    if (flake.x > W + 2) flake.x = -1;
+    ctx.fillStyle = flake.size === 2 ? 'rgba(238,247,255,0.74)' : 'rgba(222,238,255,0.58)';
+    ctx.fillRect(Math.floor(flake.x), Math.floor(flake.y), flake.size, flake.size);
   }
 }
 
@@ -1106,6 +1204,9 @@ function renderScene(t, dt) {
   // 10. Nativity Cave & Holy Family
   drawNativityCave(t);
 
+  // Decorated Christmas tree stands outside the cave scene.
+  drawChristmasTree(t);
+
   // Trees on mid hillside (behind foreground pasture)
   for (const tr of trees) {
     if (tr.y < 190) drawTree(tr, t);
@@ -1174,6 +1275,9 @@ function renderScene(t, dt) {
       }
     }
   }
+
+  // 15. Snowfall remains visible across sky, hills, and foreground.
+  drawSnowflakes(dt);
 
   // Subtle peaceful night vignette along very bottom edge
   ctx.fillStyle = 'rgba(4, 7, 16, 0.25)';

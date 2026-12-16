@@ -26,11 +26,34 @@ test('Bethlehem Night is a self-contained Awanacade living scene', () => {
   assert.match(html, /spawnShootingStar/);
 });
 
+test('Bethlehem Night presents a self-contained artistic Christmas overlay', () => {
+  const html = fs.readFileSync(gamePath, 'utf8');
+  const docs = fs.readFileSync(path.join(root, 'docs', 'BETHLEHEM_NIGHT.md'), 'utf8');
+
+  assert.match(html, /const snowflakes = \[\]/);
+  assert.match(html, /function drawSnowflakes\(dt\)/);
+  assert.match(html, /const SANTA_HAT_SHEEP_COUNT = 3/);
+  assert.match(html, /santaHat:/);
+  assert.match(html, /function drawSantaHat\(/);
+  assert.match(html, /const CHRISTMAS_TREE_X = CAVE_X [+-]/);
+  assert.match(html, /function drawChristmasTree\(t\)/);
+  assert.match(html, /christmasLights/);
+  assert.match(html, /function drawHutChristmasLights\(/);
+  assert.match(html, /aria-label="[^"]*snow[^"]*Christmas tree[^"]*Santa hats[^"]*hut lights[^"]*"/i);
+  assert.match(docs, /snowflakes/i);
+  assert.match(docs, /Santa hats/i);
+  assert.match(docs, /Christmas tree/i);
+  assert.match(docs, /hut lights/i);
+  assert.match(docs, /artistic seasonal details/i);
+  assert.match(docs, /not details (?:that )?Scripture explicitly states/i);
+});
+
 const browserTest = process.env.ARCADE_URL ? test : test.skip;
 
 browserTest('Bethlehem Night controls, pause, calm mode, visibility, touch, and responsive layout work in Chromium', async () => {
   const { chromium } = require('playwright');
-  const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
+  const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'], ...(executablePath ? { executablePath } : {}) });
   const errors = [];
   try {
     const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, hasTouch: true });
@@ -40,6 +63,22 @@ browserTest('Bethlehem Night controls, pause, calm mode, visibility, touch, and 
     page.on('request', request => requests.push(request.url()));
     await page.goto(`${process.env.ARCADE_URL}/games/bethlehem_night.html`);
     await page.waitForFunction(() => initialDrawn === true);
+
+    const christmasDetails = await page.evaluate(() => ({
+      snowflakes: snowflakes.length,
+      hattedSheep: animals.filter(animal => animal.kind === 'sheep' && animal.santaHat).length,
+      hattedOtherAnimals: animals.filter(animal => animal.kind !== 'sheep' && animal.santaHat).length,
+      totalSheep: animals.filter(animal => animal.kind === 'sheep').length,
+      treeOutsideCave: Math.abs(CHRISTMAS_TREE_X - CAVE_X) > 26,
+      litHuts: townBuildings.filter(building => building.christmasLights).length,
+      totalHuts: townBuildings.length,
+    }));
+    assert.ok(christmasDetails.snowflakes >= 24, 'snowfall has enough flakes to read clearly');
+    assert.equal(christmasDetails.hattedSheep, 3, 'only a few sheep wear Santa hats');
+    assert.equal(christmasDetails.hattedOtherAnimals, 0, 'lambs and goats do not wear Santa hats');
+    assert.ok(christmasDetails.hattedSheep < christmasDetails.totalSheep);
+    assert.ok(christmasDetails.treeOutsideCave, 'Christmas tree is outside the nativity cave');
+    assert.ok(christmasDetails.litHuts >= 2 && christmasDetails.litHuts < christmasDetails.totalHuts, 'only a few huts have faint lights');
 
     const pixels = () => page.locator('#c').evaluate(canvas => canvas.toDataURL());
     const moving = await pixels();

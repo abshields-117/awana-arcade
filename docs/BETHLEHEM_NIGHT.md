@@ -17,6 +17,8 @@ The scene starts frozen in **Calm** mode when the operating system requests redu
 
 Luke 2 describes Jesus being laid in a manger and shepherds keeping watch over their flocks. The cave, ox and donkey, exact landscape, spring details, and prominent star overhead in this display are artistic or traditional scene details; they are not presented as details that Luke 2 explicitly states.
 
+The animated snowflakes, Santa hats on a few sheep, decorated Christmas tree outside the manger scene, and faint hut lights are artistic seasonal details added for Christmas. They are not details Scripture explicitly states, and the tree is intentionally placed outside the Nativity cave rather than among the Holy Family.
+
 ## Offline design
 
 The page has no external runtime resources. Its canvas art, animation, controls, and styles are all contained in the HTML file.

@@ -36,15 +36,29 @@
     body {
       background-color: var(--bg);
       background-image:
-        radial-gradient(circle at 50% 0%, rgba(0, 240, 255, 0.15) 0%, transparent 60%),
-        radial-gradient(circle at 10% 80%, rgba(255, 0, 127, 0.1) 0%, transparent 50%),
-        linear-gradient(to bottom, #070a10, #0d1322);
+        radial-gradient(circle at 50% 0%, rgba(15, 125, 72, 0.22) 0%, transparent 48%),
+        radial-gradient(circle at 10% 80%, rgba(190, 24, 45, 0.16) 0%, transparent 50%),
+        linear-gradient(to bottom, #060d14, #101924);
       color: var(--text);
       font-family: 'Share Tech Mono', monospace;
       min-height: 100vh;
       overflow-x: hidden;
       padding-bottom: 60px;
     }
+
+    /* Lightweight, pointer-safe Christmas dressing. */
+    .hub-snow { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 900; }
+    .hub-snowflake { position: absolute; top: -8vh; left: var(--x); color: rgba(255,255,255,.72); font-size: var(--size); text-shadow: 0 0 8px rgba(186,230,253,.9); animation: hub-snowfall var(--duration) linear var(--delay) infinite; }
+    @keyframes hub-snowfall { to { transform: translate3d(24px,116vh,0) rotate(270deg); } }
+    .christmas-lights { position: absolute; inset: 0 0 auto; height: 24px; display: flex; justify-content: space-around; pointer-events: none; z-index: 2; border-top: 2px solid #174b2e; }
+    .christmas-bulb { width: 10px; height: 15px; border-radius: 45% 45% 60% 60%; background: #ef4444; box-shadow: 0 0 12px 3px #ef4444; animation: merry-twinkle 1.8s ease-in-out infinite alternate; }
+    .christmas-bulb:nth-child(4n+2) { background:#facc15;box-shadow:0 0 12px 3px #facc15;animation-delay:-.6s; }
+    .christmas-bulb:nth-child(4n+3) { background:#22c55e;box-shadow:0 0 12px 3px #22c55e;animation-delay:-1.2s; }
+    .christmas-bulb:nth-child(4n) { background:#38bdf8;box-shadow:0 0 12px 3px #38bdf8;animation-delay:-.9s; }
+    @keyframes merry-twinkle { from{opacity:.48;transform:scale(.82)} to{opacity:1;transform:scale(1.08)} }
+    .christmas-banner { color:#fef3c7; margin:3px 0 8px; font-size:11px; font-weight:900; letter-spacing:.2em; text-shadow:0 0 9px #dc2626; }
+    .christmas-hub .game-card { border-top-color:rgba(239,68,68,.55); }
+    @media (prefers-reduced-motion: reduce) { .hub-snowflake { animation: none; } .christmas-bulb { animation:none;opacity:.8; } }
 
 
     /* CRT Scanlines Overlay */
@@ -345,15 +359,29 @@
 
   </style>
 </head>
-<body>
+<body class="christmas-hub">
+
+  <div class="hub-snow" aria-hidden="true">
+    <span class="hub-snowflake" style="--x:2%;--size:13px;--duration:12s;--delay:-3s">❄</span><span class="hub-snowflake" style="--x:7%;--size:20px;--duration:16s;--delay:-11s">❄</span>
+    <span class="hub-snowflake" style="--x:13%;--size:11px;--duration:14s;--delay:-7s">❄</span><span class="hub-snowflake" style="--x:19%;--size:17px;--duration:18s;--delay:-2s">❄</span>
+    <span class="hub-snowflake" style="--x:26%;--size:14px;--duration:15s;--delay:-9s">❄</span><span class="hub-snowflake" style="--x:32%;--size:22px;--duration:20s;--delay:-15s">❄</span>
+    <span class="hub-snowflake" style="--x:38%;--size:12px;--duration:13s;--delay:-4s">❄</span><span class="hub-snowflake" style="--x:44%;--size:18px;--duration:17s;--delay:-13s">❄</span>
+    <span class="hub-snowflake" style="--x:50%;--size:10px;--duration:11s;--delay:-6s">❄</span><span class="hub-snowflake" style="--x:56%;--size:21px;--duration:19s;--delay:-1s">❄</span>
+    <span class="hub-snowflake" style="--x:62%;--size:15px;--duration:16s;--delay:-10s">❄</span><span class="hub-snowflake" style="--x:68%;--size:12px;--duration:14s;--delay:-5s">❄</span>
+    <span class="hub-snowflake" style="--x:73%;--size:19px;--duration:18s;--delay:-14s">❄</span><span class="hub-snowflake" style="--x:78%;--size:13px;--duration:12s;--delay:-8s">❄</span>
+    <span class="hub-snowflake" style="--x:83%;--size:23px;--duration:21s;--delay:-17s">❄</span><span class="hub-snowflake" style="--x:88%;--size:11px;--duration:15s;--delay:-12s">❄</span>
+    <span class="hub-snowflake" style="--x:93%;--size:17px;--duration:17s;--delay:-4s">❄</span><span class="hub-snowflake" style="--x:97%;--size:14px;--duration:13s;--delay:-9s">❄</span>
+  </div>
 
 
   <div class="scanlines" id="scanlinesOverlay"></div>
 
 
   <header>
-    <div class="marquee">🕹️ AWANACADE 🕹️</div>
-    <div class="sub-marquee">THE 80s/90s SOVEREIGN BIBLICAL ARCADE MACHINE • CHROMEBOOK OPTIMIZED</div>
+    <div class="christmas-lights" aria-hidden="true"><span class="christmas-bulb"></span><span class="christmas-bulb"></span><span class="christmas-bulb"></span><span class="christmas-bulb"></span><span class="christmas-bulb"></span><span class="christmas-bulb"></span><span class="christmas-bulb"></span><span class="christmas-bulb"></span><span class="christmas-bulb"></span><span class="christmas-bulb"></span><span class="christmas-bulb"></span><span class="christmas-bulb"></span><span class="christmas-bulb"></span><span class="christmas-bulb"></span></div>
+    <div class="christmas-banner">🎄 MERRY CHRISTMAS FROM AWANACADE 🎄</div>
+    <div class="marquee">🎅 🕹️ AWANACADE 🕹️ 🎁</div>
+    <div class="sub-marquee">CHRISTMAS AT AWANACADE • RETRO ARCADE FUN • CHROMEBOOK OPTIMIZED</div>
 
 
     <div class="header-controls">
@@ -410,7 +438,7 @@
         <span>🎮</span> PLAYABLE ARCADE GAMES
       </div>
       <div style="font-size: 13px; color: var(--cyan); font-weight: 700;">
-        <span id="playable-count">22 PLAYABLE GAMES • 8 THEMES</span>
+        <span id="playable-count">23 PLAYABLE GAMES • 8 THEMES</span>
       </div>
     </div>
 
@@ -422,6 +450,19 @@
     <p class="catalog-note">Bible-inspired adventures sit alongside standalone secular arcade releases. The five newly supplied games have no Scripture theme; older space and creative games may reference biblical creation.</p>
     <p id="search-results" role="status" aria-live="polite"></p>
     <div class="arcade-grid" id="arcade-games">
+      <!-- Game: CHRISTMAS SHELF SHUFFLE -->
+      <div class="game-card" data-category="creative" style="border-color:#ef4444;box-shadow:0 0 24px rgba(34,197,94,.32)">
+        <div>
+          <div class="card-top"><span class="genre-badge" style="background:linear-gradient(90deg,#b91c1c,#15803d);color:#fff;font-weight:900">NEW! CHRISTMAS MISCHIEF 🎄</span><span class="game-icon" aria-hidden="true">🧝</span></div>
+          <h3 class="game-name" style="color:#fde68a">CHRISTMAS SHELF SHUFFLE</h3>
+          <div class="game-scripture">Original Workshop Elf Arcade Challenge</div>
+          <p class="game-desc">Dash and jump across giant toy shelves, collect cookies and ornaments, dodge rolling baubles—and freeze in your silliest pose whenever a flashlight catches the room!</p>
+        </div>
+        <div>
+          <div class="controls-hint">Arrows / WASD move · Space jump · F freeze · Touch controls</div>
+          <a href="games/christmas_shelf_shuffle.html?v=1" class="btn-play" style="background:linear-gradient(135deg,#dc2626,#15803d);border-color:#fde68a;color:#fff" onclick="playLaunchSound()">▶ START THE SHUFFLE</a>
+        </div>
+      </div>
       <!-- Game: ARCTIC EXTRACTION -->
       <div class="game-card" data-category="creative" style="border-color: #38bdf8; box-shadow: 0 0 20px rgba(56, 189, 248, 0.45);">
         <div>
@@ -781,7 +822,7 @@
           <div><div class="card-top"><span class="genre-badge badge-screen" style="background:#facc15;color:#161224;font-weight:900">NEW! CHRISTMAS LIVING SCENE</span><span class="game-icon" aria-hidden="true">🌟</span></div>
           <h3 class="game-name" style="color:#fde68a">BETHLEHEM NIGHT</h3><div class="game-scripture">Luke 2:1–20 · Retro pixel nativity</div>
           <p class="game-desc">A peaceful animated Bethlehem night with shepherds, flocks, a glowing manger scene and the guiding star. An artistic visualization inspired by the Christmas story; cave, animals and landscape include traditional or imagined details.</p></div>
-          <div><div class="controls-hint">Fullscreen · Pause · Fireflies · CRT scanlines · Click the sky</div><a href="games/bethlehem_night.html?v=1" class="btn-play" style="background:#facc15;color:#161224;font-weight:900" onclick="playLaunchSound()">WATCH BETHLEHEM NIGHT</a></div>
+          <div><div class="controls-hint">Fullscreen · Pause · Fireflies · CRT scanlines · Click the sky</div><a href="games/bethlehem_night.html?v=2" class="btn-play" style="background:#facc15;color:#161224;font-weight:900" onclick="playLaunchSound()">WATCH CHRISTMAS IN BETHLEHEM</a></div>
         </div>
 
         <div class="game-card" data-category="themes" style="border-color:#38bdf8; box-shadow: 0 0 20px rgba(56, 189, 248, 0.35);">

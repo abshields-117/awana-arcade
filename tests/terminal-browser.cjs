@@ -58,7 +58,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
     await command('reload',{waitForInput:false});await page.locator('#completion').waitFor();
     assert.match(await page.locator('#completion').innerText(),/ARCHIVE RESTORED[\s\S]*Report to your leader/);
     await page.screenshot({path:path.join(shots,'terminal-complete-1366.png'),fullPage:true});
-    await page.getByRole('button',{name:'UNLOCK NORMAL ARCADE'}).click();await page.waitForURL(/arcade\.html/);assert.equal(await page.locator('#arcade-games .game-card').count(),22);
+    await page.getByRole('button',{name:'UNLOCK NORMAL ARCADE'}).click();await page.waitForURL(/arcade\.html/);assert.equal(await page.locator('#arcade-games .game-card').count(),23);
     await page.goto(base+'/index.html');await page.waitForURL(/arcade\.html/);
 
     await page.goto(base+'/terminal.html?terminal=1');await page.getByRole('button',{name:'START OVER'}).click();await page.getByRole('button',{name:'CANCEL'}).click();assert.ok(await page.locator('#completion').isVisible());await page.getByRole('button',{name:'START OVER'}).click();await page.getByRole('button',{name:'CONFIRM RESET'}).click();assert.match(await page.locator('#screen').innerText(),/Hint: type HELP/);
@@ -72,7 +72,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 
     await page.getByRole('button',{name:'FULLSCREEN'}).click();await page.waitForFunction(()=>!!document.fullscreenElement);await page.evaluate(()=>document.exitFullscreen());
     await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
-    await context.setOffline(true);await page.goto(base+'/terminal.html?v=never-visited-guided');assert.ok(await page.locator('#command-input').isVisible());assert.match((await page.locator('#screen').innerText()).trim(),/SYSTEM DOWN[\s\S]*Hint: type HELP/);await page.goto(base+'/index.html?v=never-visited-home');await page.waitForURL(/arcade\.html/);assert.equal(await page.locator('#arcade-games .game-card').count(),22);await context.setOffline(false);
+    await context.setOffline(true);await page.goto(base+'/terminal.html?v=never-visited-guided');assert.ok(await page.locator('#command-input').isVisible());assert.match((await page.locator('#screen').innerText()).trim(),/SYSTEM DOWN[\s\S]*Hint: type HELP/);await page.goto(base+'/index.html?v=never-visited-home');await page.waitForURL(/arcade\.html/);assert.equal(await page.locator('#arcade-games .game-card').count(),23);await context.setOffline(false);
 
     const mobileContext=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});const mobile=await mobileContext.newPage();mobile.on('pageerror',e=>errors.push(e.message));
     await mobile.goto(base+'/terminal.html?terminal=1&mobile=1');assert.ok(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.match(await mobile.locator('#screen').innerText(),/AWANACADE STATUS \.\.\.\. DOWN/);await mobile.waitForTimeout(950);await mobile.screenshot({path:path.join(shots,'terminal-boot-mobile-390.png'),fullPage:true});
