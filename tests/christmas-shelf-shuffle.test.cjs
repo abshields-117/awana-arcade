@@ -22,7 +22,7 @@ test('Christmas Shelf Shuffle is a versioned playable cabinet with offline suppo
   assert.equal((games.match(/href="games\/christmas_shelf_shuffle\.html\?v=1"/g) || []).length, 1);
   assert.match(games, /CHRISTMAS SHELF SHUFFLE/);
   assert.match(hub, /24 PLAYABLE GAMES • 8 THEMES/);
-  assert.match(sw, /awanacade-v40/);
+  assert.match(sw, /awanacade-v41/);
   assert.match(sw, /'\.\/games\/christmas_shelf_shuffle\.html'/);
 });
 

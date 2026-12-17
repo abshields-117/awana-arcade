@@ -11,10 +11,10 @@ test('Bible Pac-Man is a versioned playable cabinet with offline support', () =>
   const hub = fs.readFileSync(path.join(root, 'arcade.html'), 'utf8');
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   const games = hub.slice(hub.indexOf('id="arcade-games"'), hub.indexOf('id="theme-displays"'));
-  assert.equal((games.match(/href="games\/bible_pacman\.html\?v=1"/g) || []).length, 1);
+  assert.equal((games.match(/href="games\/bible_pacman\.html\?v=2"/g) || []).length, 1);
   assert.match(games, /BIBLE PAC-MAN/);
   assert.match(hub, /24 PLAYABLE GAMES • 8 THEMES/);
-  assert.match(sw, /awanacade-v40/);
+  assert.match(sw, /awanacade-v41/);
   assert.match(sw, /'\.\/games\/bible_pacman\.html'/);
 });
 
@@ -48,6 +48,7 @@ test('Bible Pac-Man script parses cleanly and ships 4 maps, 6 ghosts, and 42 ref
   for (const ghost of ['PRIDE', 'DOUBT', 'GREED', 'FEAR', 'ENVY', 'WRATH']) {
     assert.ok(page.includes(`name: '${ghost}'`), `missing ghost: ${ghost}`);
   }
+  assert.match(page, /const baseSpeed = Math\.min\(5\.2, 3\.65 \+ roundIndex \* 0\.24\)/);
 
   const bankMatch = scriptMatch[1].match(/const TRIVIA_BANK = (\[[\s\S]*?\n\]);/);
   assert.ok(bankMatch, 'TRIVIA_BANK must exist');

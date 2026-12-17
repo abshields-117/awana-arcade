@@ -768,14 +768,14 @@ const MAPS = [
   },
 ];
 
-// The 6 Iconic Ghosts
+// The 6 Iconic Ghosts (staggered release so they don't all rush at once)
 const GHOST_SPECS = [
-  { id: 'pride',  name: 'PRIDE',  color: '#ef4444', dark: '#991b1b', slot: [10.4, 7.05], scatter: [23, 1],  delay: 0.7,  ai: 'chaser'  },
-  { id: 'doubt',  name: 'DOUBT',  color: '#3b82f6', dark: '#1d4ed8', slot: [12.0, 7.05], scatter: [23, 15], delay: 2.4,  ai: 'flanker' },
-  { id: 'greed',  name: 'GREED',  color: '#22c55e', dark: '#15803d', slot: [13.6, 7.05], scatter: [1, 1],   delay: 4.3,  ai: 'ambush'  },
-  { id: 'fear',   name: 'FEAR',   color: '#9333ea', dark: '#581c87', slot: [10.4, 8.32], scatter: [1, 15],  delay: 6.2,  ai: 'shy'     },
-  { id: 'envy',   name: 'ENVY',   color: '#f97316', dark: '#c2410c', slot: [12.0, 8.32], scatter: [6, 1],   delay: 8.2,  ai: 'guard'   },
-  { id: 'wrath',  name: 'WRATH',  color: '#ec4899', dark: '#9d174d', slot: [13.6, 8.32], scatter: [18, 15], delay: 10.2, ai: 'wrath'   },
+  { id: 'pride',  name: 'PRIDE',  color: '#ef4444', dark: '#991b1b', slot: [10.4, 7.05], scatter: [23, 1],  delay: 1.4,  ai: 'chaser'  },
+  { id: 'doubt',  name: 'DOUBT',  color: '#3b82f6', dark: '#1d4ed8', slot: [12.0, 7.05], scatter: [23, 15], delay: 4.0,  ai: 'flanker' },
+  { id: 'greed',  name: 'GREED',  color: '#22c55e', dark: '#15803d', slot: [13.6, 7.05], scatter: [1, 1],   delay: 6.8,  ai: 'ambush'  },
+  { id: 'fear',   name: 'FEAR',   color: '#9333ea', dark: '#581c87', slot: [10.4, 8.32], scatter: [1, 15],  delay: 9.8,  ai: 'shy'     },
+  { id: 'envy',   name: 'ENVY',   color: '#f97316', dark: '#c2410c', slot: [12.0, 8.32], scatter: [6, 1],   delay: 13.0, ai: 'guard'   },
+  { id: 'wrath',  name: 'WRATH',  color: '#ec4899', dark: '#9d174d', slot: [13.6, 8.32], scatter: [18, 15], delay: 16.5, ai: 'wrath'   },
 ];
 
 // 42 Classic Family-Friendly Bible Trivia Questions (balanced A/B/C/D answers)
@@ -922,8 +922,8 @@ let caughtGhost = null;
 
 // Wave schedule: [mode, durationSeconds]
 const WAVES = [
-  ['scatter', 6.5], ['chase', 20], ['scatter', 6.5], ['chase', 20],
-  ['scatter', 5], ['chase', 25], ['scatter', 5], ['chase', 9999],
+  ['scatter', 8.0], ['chase', 16], ['scatter', 7.0], ['chase', 18],
+  ['scatter', 6.0], ['chase', 22], ['scatter', 5.5], ['chase', 9999],
 ];
 
 // Map Visual Palettes (dark & light Omarchy theme adaptive)
@@ -1600,7 +1600,7 @@ function spawnEntities(keepMode = false) {
     dir: { x: 0, y: -1 },
     mode: 'pen',
     frightened: false,
-    releaseTimer: Math.max(0.4, spec.delay - speedBoost * 0.8),
+    releaseTimer: Math.max(0.8, spec.delay - speedBoost * 0.55),
     lastTileX: -1,
     lastTileY: -1,
   }));
@@ -1883,7 +1883,7 @@ function getGhostTarget(g) {
 }
 
 function updateGhost(g, dt) {
-  const baseSpeed = Math.min(6.4, 4.45 + roundIndex * 0.32);
+  const baseSpeed = Math.min(5.2, 3.65 + roundIndex * 0.24);
 
   if (g.mode === 'pen') {
     g.releaseTimer -= dt;
@@ -1895,7 +1895,7 @@ function updateGhost(g, dt) {
   }
 
   if (g.mode === 'exiting') {
-    const sp = 3.8 * dt;
+    const sp = 3.2 * dt;
     if (Math.abs(g.x - GATE_X) > 0.06) {
       g.x += Math.sign(GATE_X - g.x) * Math.min(sp, Math.abs(GATE_X - g.x));
       g.dir = { x: Math.sign(GATE_X - g.x), y: 0 };
@@ -1923,7 +1923,7 @@ function updateGhost(g, dt) {
       g.x = g.spec.slot[0];
       g.mode = 'pen';
       g.frightened = false;
-      g.releaseTimer = 1.6;
+      g.releaseTimer = 2.4;
     }
     return;
   }
@@ -1931,8 +1931,8 @@ function updateGhost(g, dt) {
   // Active or Eaten maze movement
   let speed = baseSpeed;
   if (g.mode === 'eaten') speed = 9.5;
-  else if (g.frightened) speed = 2.85;
-  else if (g.spec.ai === 'wrath' && remainingItems < totalItems * 0.35) speed = baseSpeed * 1.13;
+  else if (g.frightened) speed = 2.45;
+  else if (g.spec.ai === 'wrath' && remainingItems < totalItems * 0.35) speed = baseSpeed * 1.08;
 
   const step = speed * dt;
   const cx = Math.round(g.x), cy = Math.round(g.y);
