@@ -22,8 +22,8 @@ test('Bethlehem Bound is the final Themes entry and has a fresh offline cache en
   assert.equal((themes.match(/href="games\/bethlehem_bound\.html\?v=2"/g) || []).length, 1);
   assert.match(themes, /BETHLEHEM BOUND/);
   assert.ok(themes.lastIndexOf('BETHLEHEM BOUND') > themes.lastIndexOf('RETRO SCREENSAVER'));
-  assert.match(hub, /23 PLAYABLE GAMES • 8 THEMES/);
-  assert.match(sw, /awanacade-v39/);
+  assert.match(hub, /24 PLAYABLE GAMES • 8 THEMES/);
+  assert.match(sw, /awanacade-v40/);
   assert.match(sw, /'\.\/games\/bethlehem_bound\.html'/);
 });
 

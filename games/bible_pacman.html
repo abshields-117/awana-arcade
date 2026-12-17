@@ -1,0 +1,2481 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bible Pac-Man</title>
+<meta name="description" content="Collect manna & scrolls, outsmart 6 ghosts, and answer Bible trivia to stay saved!">
+<style>
+  :root {
+    --background: #1a1b26;
+    --foreground: #a9b1d6;
+    --accent: #7aa2f7;
+    --muted: #414868;
+    --red: #f7768e;
+    --green: #9ece6a;
+    --yellow: #e0af68;
+    --blue: #7aa2f7;
+    --magenta: #ad8ee6;
+    --cyan: #449dab;
+    --orange: #eb927b;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: var(--background); color: var(--foreground);
+    font-family: ui-monospace, "JetBrainsMono Nerd Font", "Courier New", monospace;
+    user-select: none; -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  #stage {
+    position: fixed; inset: 0;
+    display: grid; place-items: center;
+    padding: 78px 12px 44px;
+    overflow: hidden;
+  }
+  canvas#game {
+    display: block;
+    width: min(calc(100vw - 24px), calc((100vh - 126px) * 832 / 576));
+    max-width: 100%;
+    max-height: calc(100vh - 126px);
+    aspect-ratio: 832 / 576;
+    height: auto;
+    image-rendering: pixelated;
+    border-radius: 10px;
+    box-shadow: 0 10px 36px rgba(0, 0, 0, 0.55);
+    touch-action: none;
+  }
+
+  /* Top Retro Arcade HUD */
+  #hud {
+    position: fixed; inset: 10px 16px auto 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    pointer-events: none; z-index: 25;
+    padding: 8px 14px; border-radius: 10px;
+    background: color-mix(in srgb, var(--background) 88%, transparent);
+    border: 2px solid color-mix(in srgb, var(--yellow) 45%, var(--muted));
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    font-weight: 700; letter-spacing: 1px;
+  }
+  .arcade-back {
+    pointer-events: auto;
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 7px 11px; border-radius: 8px;
+    text-decoration: none; white-space: nowrap; flex-shrink: 0;
+    font-size: 12px; font-weight: 800; letter-spacing: 0.6px;
+    color: #16130e; background: var(--yellow);
+    border: 1.5px solid #fef08a;
+    transition: transform 0.08s, filter 0.12s;
+  }
+  .arcade-back:hover, .arcade-back:focus-visible { filter: brightness(1.12); transform: translateY(-1px); outline: 2px solid #fff; outline-offset: 2px; }
+  .hud-actions { display: flex; align-items: center; gap: 6px; pointer-events: auto; flex-shrink: 0; }
+  .hud-btn {
+    font-family: inherit; font-size: 12px; font-weight: 800;
+    min-width: 34px; height: 34px; padding: 0 8px; border-radius: 8px; cursor: pointer;
+    color: var(--foreground);
+    background: color-mix(in srgb, var(--muted) 45%, var(--background));
+    border: 1.5px solid color-mix(in srgb, var(--yellow) 45%, var(--muted));
+  }
+  .hud-btn:hover, .hud-btn:focus-visible { background: var(--yellow); color: #16130e; outline: 2px solid #fff; outline-offset: 1px; }
+  .hud-group { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+  .hud-center { align-items: center; text-align: center; flex: 1; }
+  .hud-right { align-items: flex-end; text-align: right; }
+  .hud-label { font-size: 10px; letter-spacing: 1.5px; opacity: 0.72; text-transform: uppercase; }
+  .hud-val { font-size: 20px; color: var(--yellow); text-shadow: 0 1px 0 rgba(0,0,0,0.4); }
+  #best-val { color: var(--foreground); }
+  #round-title { font-size: 16px; color: var(--yellow); letter-spacing: 1.5px; }
+  #round-sub { font-size: 11px; color: var(--accent); opacity: 0.9; }
+  #progress-val { font-size: 16px; color: var(--green); }
+  #power-wrap {
+    display: flex; align-items: center; gap: 6px; margin-top: 2px;
+    font-size: 11px; color: var(--cyan); opacity: 0; height: 14px;
+    transition: opacity 0.15s;
+  }
+  #power-wrap.active { opacity: 1; }
+  #power-bar-bg {
+    width: 120px; height: 8px; border-radius: 4px; overflow: hidden;
+    background: color-mix(in srgb, var(--muted) 55%, var(--background));
+    border: 1px solid var(--cyan);
+  }
+  #power-bar { height: 100%; width: 100%; background: var(--yellow); transition: width 0.08s linear; }
+
+  /* Bottom Scripture Verse Bar */
+  #verse-bar {
+    position: fixed; inset: auto 16px 8px 16px;
+    text-align: center; pointer-events: none; z-index: 10;
+    font-size: 12px; font-weight: 700; letter-spacing: 1.2px;
+    padding: 5px 14px; border-radius: 8px;
+    color: var(--yellow);
+    background: color-mix(in srgb, var(--background) 82%, transparent);
+    border: 1px solid color-mix(in srgb, var(--yellow) 30%, var(--muted));
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* Floating In-Game Intermission Banner */
+  #banner {
+    position: fixed; inset: 0; display: none; place-items: center;
+    pointer-events: none; z-index: 18;
+  }
+  #banner.show { display: grid; }
+  #banner-box {
+    padding: 18px 34px; border-radius: 12px; text-align: center;
+    background: color-mix(in srgb, var(--background) 92%, transparent);
+    border: 3px solid var(--yellow);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55);
+  }
+  #banner-title { font-size: 36px; font-weight: 900; letter-spacing: 3px; color: var(--yellow); margin: 0; }
+  #banner-sub { font-size: 15px; color: var(--foreground); margin: 6px 0 0; }
+
+  /* Generic Overlay Screens */
+  .screen {
+    position: fixed; inset: 0; display: none; place-items: center; text-align: center;
+    padding: 68px 10px 12px;
+    pointer-events: none; z-index: 20;
+    background: color-mix(in srgb, var(--background) 62%, transparent);
+    backdrop-filter: blur(2px);
+  }
+  .screen.show { display: grid; pointer-events: auto; }
+  .screen > div {
+    max-width: 780px; width: min(92vw, 760px);
+    padding: 24px 32px; border-radius: 14px;
+    background: color-mix(in srgb, var(--background) 94%, transparent);
+    border: 2px solid color-mix(in srgb, var(--yellow) 55%, var(--muted));
+    box-shadow: 0 12px 44px rgba(0, 0, 0, 0.55);
+  }
+  .screen button, .screen [data-click] { pointer-events: auto; }
+  .screen h1 { margin: 0 0 8px; font-size: 46px; letter-spacing: 3px; color: var(--yellow); text-shadow: 0 3px 0 rgba(0,0,0,0.45); }
+  .screen p { margin: 6px 0; font-size: 15px; }
+  .key { color: var(--yellow); font-weight: 700; }
+  .dim { color: color-mix(in srgb, var(--foreground) 62%, var(--background)); }
+  #help table { margin: 12px auto; border-spacing: 18px 6px; font-size: 15px; text-align: left; }
+
+  /* Title Screen Styling */
+  .title-sub {
+    display: inline-block; padding: 4px 16px; border-radius: 6px; margin-bottom: 12px;
+    background: color-mix(in srgb, var(--yellow) 18%, var(--background));
+    border: 1px solid var(--yellow);
+    color: var(--yellow); font-size: 13px; font-weight: 800; letter-spacing: 3px;
+  }
+  .title-hero {
+    display: flex; align-items: center; justify-content: center; gap: 18px;
+    margin: 8px 0 14px; text-align: left;
+  }
+  .rules-scroll {
+    padding: 10px 16px; border-radius: 8px; font-size: 13px; line-height: 1.5;
+    background: color-mix(in srgb, var(--yellow) 10%, var(--background));
+    border: 1px solid color-mix(in srgb, var(--yellow) 45%, var(--muted));
+    max-width: 460px;
+  }
+  .rules-scroll strong { color: var(--yellow); }
+  .ghost-strip {
+    display: flex; justify-content: center; flex-wrap: wrap; gap: 8px;
+    margin: 12px 0 16px;
+  }
+  .ghost-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: 1px;
+    background: color-mix(in srgb, var(--background) 70%, var(--muted));
+    border: 1.5px solid currentColor;
+  }
+  .ghost-dot { width: 10px; height: 10px; border-radius: 50% 50% 2px 2px; background: currentColor; display: inline-block; }
+
+  .btn-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 14px 0 8px; }
+  .arc-btn {
+    font-family: inherit; font-size: 14px; font-weight: 800; letter-spacing: 1.5px;
+    padding: 10px 20px; border-radius: 8px; cursor: pointer;
+    border: 2px solid var(--yellow);
+    background: color-mix(in srgb, var(--yellow) 18%, var(--background));
+    color: var(--foreground); transition: transform 0.08s, background 0.12s;
+  }
+  .arc-btn:hover, .arc-btn.selected {
+    background: var(--yellow); color: #16130e; transform: translateY(-1px);
+  }
+  .arc-btn.secondary {
+    border-color: color-mix(in srgb, var(--accent) 65%, var(--muted));
+    background: color-mix(in srgb, var(--accent) 14%, var(--background));
+  }
+  .arc-btn.secondary:hover, .arc-btn.secondary.selected {
+    background: var(--accent); color: #111520;
+  }
+  #round-picker {
+    display: none; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    margin: 10px auto 6px; max-width: 580px;
+  }
+  #round-picker.show { display: grid; }
+  .map-btn {
+    font-family: inherit; text-align: left; padding: 8px 12px; border-radius: 8px; cursor: pointer;
+    border: 1.5px solid color-mix(in srgb, var(--yellow) 45%, var(--muted));
+    background: color-mix(in srgb, var(--background) 80%, var(--muted));
+    color: var(--foreground);
+  }
+  .map-btn:hover { border-color: var(--yellow); background: color-mix(in srgb, var(--yellow) 18%, var(--background)); }
+  .map-btn b { display: block; font-size: 12px; color: var(--yellow); letter-spacing: 1px; }
+  .map-btn span { font-size: 11px; opacity: 0.78; }
+
+  /* BIBLE CHALLENGE Illuminated Scroll Modal */
+  #challenge {
+    position: fixed; inset: 0; display: none; place-items: center;
+    z-index: 30; background: rgba(8, 6, 4, 0.76); backdrop-filter: blur(3px);
+  }
+  #challenge.show { display: grid; }
+  .scroll-wrap {
+    display: flex; align-items: stretch; max-width: 720px; width: min(94vw, 700px);
+    filter: drop-shadow(0 16px 40px rgba(0,0,0,0.7));
+    animation: scrollUnroll 0.22s ease-out;
+  }
+  @keyframes scrollUnroll {
+    from { transform: scaleY(0.75) scaleX(0.95); opacity: 0.4; }
+    to { transform: scaleY(1) scaleX(1); opacity: 1; }
+  }
+  .scroll-roller {
+    width: 24px; border-radius: 12px; flex-shrink: 0; position: relative;
+    background: linear-gradient(90deg, #6e451e, #c78b42 45%, #e6b972 60%, #5b3614);
+    border: 2px solid #3c220a;
+    margin: -10px 0;
+  }
+  .scroll-roller::before, .scroll-roller::after {
+    content: ""; position: absolute; left: -3px; right: -3px; height: 14px; border-radius: 6px;
+    background: linear-gradient(90deg, #4b2b0d, #b07630, #4b2b0d);
+    border: 2px solid #2b1605;
+  }
+  .scroll-roller::before { top: -8px; }
+  .scroll-roller::after { bottom: -8px; }
+  .scroll-paper {
+    flex: 1; padding: 20px 26px; text-align: center;
+    background: linear-gradient(180deg, #f6e7c1 0%, #ead29c 55%, #dfbe7d 100%);
+    color: #2b1d0e;
+    border-top: 4px solid #8c5a23; border-bottom: 4px solid #8c5a23;
+    position: relative;
+  }
+  .scroll-header {
+    font-size: 28px; font-weight: 900; letter-spacing: 2px;
+    color: #9a5400; text-shadow: 0 2px 0 #fff3cf;
+    margin: 0 0 4px;
+  }
+  .scroll-caught {
+    font-size: 13px; font-weight: 800; letter-spacing: 1px;
+    color: #4a3014; margin: 0 0 12px;
+  }
+  .ghost-tag {
+    display: inline-block; padding: 2px 8px; border-radius: 4px;
+    color: #ffffff; font-weight: 900; text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+  }
+  .q-box {
+    background: #c9a76c; border: 3px solid #7c5222; border-radius: 8px;
+    padding: 14px 16px; margin-bottom: 14px;
+    box-shadow: inset 0 2px 6px rgba(60, 35, 10, 0.25);
+  }
+  .q-label { font-size: 11px; font-weight: 900; letter-spacing: 2px; color: #5c3610; margin-bottom: 4px; }
+  .q-text { font-size: 18px; font-weight: 900; line-height: 1.3; color: #1f1307; }
+  .choices-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px;
+  }
+  .choice-btn {
+    font-family: inherit; font-size: 15px; font-weight: 800; text-align: left;
+    padding: 11px 14px; border-radius: 8px; cursor: pointer;
+    background: linear-gradient(180deg, #2e6ca4, #1e4b78);
+    color: #ffffff; border: 2px solid #133150;
+    box-shadow: 0 3px 0 #102840;
+    transition: transform 0.07s, filter 0.1s;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .choice-btn:hover, .choice-btn.focused {
+    background: linear-gradient(180deg, #f4c430, #d48806);
+    color: #1f1202; border-color: #7c4a00; box-shadow: 0 3px 0 #663b00;
+    transform: translateY(-1px);
+  }
+  .choice-btn.correct {
+    background: linear-gradient(180deg, #22c55e, #15803d) !important;
+    color: #ffffff !important; border-color: #0e4f26 !important;
+  }
+  .choice-btn.wrong {
+    background: linear-gradient(180deg, #ef4444, #b91c1c) !important;
+    color: #ffffff !important; border-color: #6b1111 !important;
+  }
+  .choice-letter {
+    display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 5px;
+    background: rgba(0, 0, 0, 0.25); font-size: 13px; flex-shrink: 0;
+  }
+  .scroll-stakes {
+    background: #5c3a18; color: #f6e7c1; border-radius: 6px; padding: 7px 12px;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.6px;
+  }
+  .scroll-stakes .ok { color: #86efac; }
+  .scroll-stakes .bad { color: #fca5a5; }
+  #challenge-feedback {
+    display: none; margin-top: 10px; padding: 10px 14px; border-radius: 8px;
+    font-weight: 900; font-size: 18px; letter-spacing: 1px;
+  }
+  #challenge-feedback.show { display: block; }
+  #challenge-feedback.saved { background: #166534; color: #fef08a; border: 2px solid #86efac; }
+  #challenge-feedback.retry { background: #991b1b; color: #fee2e2; border: 2px solid #fca5a5; }
+  #challenge-ref { font-size: 12px; font-weight: 700; opacity: 0.92; margin-top: 4px; }
+
+  /* On-Screen Touch D-Pad (touch / narrow screens) */
+  #touch-pad {
+    display: none;
+    position: fixed; left: 50%; bottom: 42px; transform: translateX(-50%);
+    z-index: 14;
+    grid-template-columns: repeat(3, 54px);
+    grid-template-rows: repeat(2, 50px);
+    gap: 8px;
+    pointer-events: auto;
+  }
+  .touch-btn {
+    font-family: inherit; font-size: 20px; font-weight: 900;
+    border-radius: 12px; cursor: pointer;
+    color: var(--yellow);
+    background: color-mix(in srgb, var(--background) 86%, var(--muted));
+    border: 2px solid color-mix(in srgb, var(--yellow) 60%, var(--muted));
+    box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+    touch-action: none;
+  }
+  .touch-btn:active { background: var(--yellow); color: #16130e; transform: scale(0.95); }
+  #pad-up { grid-column: 2; grid-row: 1; }
+  #pad-left { grid-column: 1; grid-row: 2; }
+  #pad-down { grid-column: 2; grid-row: 2; }
+  #pad-right { grid-column: 3; grid-row: 2; }
+
+  @media (pointer: coarse), (max-width: 760px) {
+    body.is-playing #touch-pad { display: grid; }
+    body.is-playing #stage { padding-bottom: 164px; }
+    body.is-playing canvas#game {
+      width: min(calc(100vw - 16px), calc((100vh - 238px) * 832 / 576));
+      max-height: calc(100vh - 238px);
+    }
+  }
+
+  @media (max-width: 640px) {
+    #hud { inset: 6px 8px auto 8px; padding: 6px 8px; gap: 6px; }
+    .arcade-back { padding: 6px 8px; font-size: 11px; }
+    .hud-group.hud-best, .hud-group.hud-center { display: none; }
+    .hud-val { font-size: 15px; }
+    #round-title { font-size: 12px; }
+    .choices-grid { grid-template-columns: 1fr; }
+    .screen > div { padding: 16px 16px; max-height: 92vh; overflow-y: auto; }
+    .screen h1 { font-size: 28px; }
+    .title-hero { flex-direction: column; text-align: center; }
+    .scroll-paper { padding: 14px 14px; }
+    .scroll-header { font-size: 20px; }
+    .q-text { font-size: 15px; }
+    #verse-bar { inset: auto 8px 6px 8px; font-size: 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .scroll-wrap { animation: none; }
+    .arc-btn, .choice-btn, .arcade-back { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="832" height="576" aria-label="Bible Pac-Man game"></canvas>
+</div>
+<div id="hud">
+  <a class="arcade-back" href="../arcade.html">← Arcade Menu</a>
+  <div class="hud-group">
+    <span class="hud-label">SCORE</span>
+    <span class="hud-val" id="score">0</span>
+  </div>
+  <div class="hud-group hud-best">
+    <span class="hud-label">HIGH SCORE</span>
+    <span class="hud-val" id="best-val"><span id="best">—</span></span>
+  </div>
+  <div class="hud-group hud-center">
+    <span id="round-title">ROUND 1: THE WILDERNESS MAZE</span>
+    <span id="round-sub">DIFFERENT MAPS EACH ROUND</span>
+    <div id="power-wrap">
+      <span>HOLY BIBLE POWER</span>
+      <div id="power-bar-bg"><div id="power-bar"></div></div>
+      <span id="power-secs">8.0s</span>
+    </div>
+  </div>
+  <div class="hud-group hud-right">
+    <span class="hud-label">PROGRESS</span>
+    <span class="hud-val" id="progress-val">0 / 0</span>
+  </div>
+  <div class="hud-actions">
+    <button id="mute-btn" class="hud-btn" type="button" aria-label="Toggle sound" title="Mute / Unmute (M)">🔊</button>
+    <button id="pause-btn" class="hud-btn" type="button" aria-label="Pause game" title="Pause (Esc / P)">Ⅱ</button>
+  </div>
+</div>
+
+<div id="touch-pad" aria-label="Touch directional controls">
+  <button id="pad-up" class="touch-btn" type="button" data-dir="up" aria-label="Move up">▲</button>
+  <button id="pad-left" class="touch-btn" type="button" data-dir="left" aria-label="Move left">◀</button>
+  <button id="pad-down" class="touch-btn" type="button" data-dir="down" aria-label="Move down">▼</button>
+  <button id="pad-right" class="touch-btn" type="button" data-dir="right" aria-label="Move right">▶</button>
+</div>
+
+<div id="verse-bar">FAITH CAN MOVE MOUNTAINS — MATTHEW 17:20</div>
+
+<div id="banner"><div id="banner-box">
+  <div id="banner-title">READY!</div>
+  <div id="banner-sub">Collect all Manna &amp; Scrolls!</div>
+</div></div>
+
+<div id="title" class="screen show"><div>
+  <h1>BIBLE PAC-MAN</h1>
+  <div class="title-sub">THE SCRIPTURE QUEST</div>
+  <div class="title-hero">
+    <svg width="88" height="88" viewBox="0 0 64 64" aria-hidden="true" style="flex-shrink:0">
+      <ellipse cx="32" cy="11" rx="18" ry="4.5" fill="none" stroke="#fde047" stroke-width="3.5"/>
+      <ellipse cx="32" cy="11" rx="18" ry="4.5" fill="none" stroke="#fef9c3" stroke-width="1.2"/>
+      <path d="M32 37 L53 26 A23 23 0 1 0 53 48 Z" fill="#facc15" stroke="#a16207" stroke-width="2.5"/>
+      <circle cx="34" cy="24" r="3.4" fill="#1e1b16"/>
+      <circle cx="35.2" cy="22.8" r="1.1" fill="#ffffff"/>
+    </svg>
+    <div class="rules-scroll">
+      <div><strong>COLLECT</strong> glowing manna dots, scattered scrolls &amp; 4 corner Holy Bibles!</div>
+      <div><strong>CAUGHT BY A GHOST?</strong> Answer a Bible question on the scroll!</div>
+      <div><span style="color:#4ade80;font-weight:800">&#9733; RIGHT ANSWER:</span> <strong>SAVED!</strong> Respawn &amp; keep all round progress!</div>
+      <div><span style="color:#f87171;font-weight:800">&#10006; WRONG ANSWER:</span> <strong>TRY AGAIN!</strong> Round dots reset &amp; level restarts.</div>
+    </div>
+  </div>
+  <div class="ghost-strip">
+    <span class="ghost-pill" style="color:#ef4444"><i class="ghost-dot"></i>PRIDE</span>
+    <span class="ghost-pill" style="color:#3b82f6"><i class="ghost-dot"></i>DOUBT</span>
+    <span class="ghost-pill" style="color:#22c55e"><i class="ghost-dot"></i>GREED</span>
+    <span class="ghost-pill" style="color:#a855f7"><i class="ghost-dot"></i>FEAR</span>
+    <span class="ghost-pill" style="color:#f97316"><i class="ghost-dot"></i>ENVY</span>
+    <span class="ghost-pill" style="color:#ec4899"><i class="ghost-dot"></i>WRATH</span>
+  </div>
+  <div class="btn-row">
+    <button id="btn-continue" class="arc-btn" style="display:none" data-click="continue">CONTINUE RUN</button>
+    <button id="btn-start" class="arc-btn selected" data-click="start">NEW GAME (SPACE)</button>
+    <button id="btn-rounds" class="arc-btn secondary" data-click="rounds">ROUND SELECT</button>
+    <button id="btn-practice" class="arc-btn secondary" data-click="practice">BIBLE TRIVIA PRACTICE</button>
+  </div>
+  <div id="round-picker">
+    <button class="map-btn" data-round="0"><b>ROUND 1: THE WILDERNESS MAZE</b><span>Classic stone corridors &amp; desert torches</span></button>
+    <button class="map-btn" data-round="1"><b>ROUND 2: ANCIENT JERUSALEM</b><span>Gold-trimmed temple lanes &amp; double tunnels</span></button>
+    <button class="map-btn" data-round="2"><b>ROUND 3: BABYLON'S LIONS' DEN</b><span>Catacomb stone walls &amp; vertical passages</span></button>
+    <button class="map-btn" data-round="3"><b>ROUND 4: THE RED SEA CROSSING</b><span>Parted ocean wave walls &amp; seabed bridges</span></button>
+  </div>
+  <p class="dim" style="margin-top:10px;font-size:13px"><span class="key">Arrows / WASD / Swipe</span> Move · <span class="key">Esc</span> Pause · <span class="key">M</span> Mute · <span class="key">?</span> Controls</p>
+</div></div>
+
+<div id="challenge">
+  <div class="scroll-wrap">
+    <div class="scroll-roller"></div>
+    <div class="scroll-paper">
+      <div class="scroll-header">&#9733; BIBLE CHALLENGE! &#9733;</div>
+      <div class="scroll-caught" id="challenge-sub">CAUGHT BY <span class="ghost-tag" id="challenge-ghost">PRIDE</span>! ANSWER TO RESPAWN WITH PROGRESS SAVED!</div>
+      <div class="q-box">
+        <div class="q-label" id="challenge-qlabel">QUESTION</div>
+        <div class="q-text" id="challenge-question">Who defeated Goliath with a sling and a stone?</div>
+      </div>
+      <div class="choices-grid" id="challenge-choices">
+        <button class="choice-btn" data-choice="0"><span class="choice-letter">A</span><span class="choice-text">Samson</span></button>
+        <button class="choice-btn" data-choice="1"><span class="choice-letter">B</span><span class="choice-text">David</span></button>
+        <button class="choice-btn" data-choice="2"><span class="choice-letter">C</span><span class="choice-text">Solomon</span></button>
+        <button class="choice-btn" data-choice="3"><span class="choice-letter">D</span><span class="choice-text">Moses</span></button>
+      </div>
+      <div class="scroll-stakes" id="challenge-stakes">
+        <span class="ok">&#10004; RIGHT: SAVED! Respawn &amp; keep progress</span> &nbsp;&middot;&nbsp;
+        <span class="bad">&#10006; WRONG: TRY AGAIN! Restart round</span>
+      </div>
+      <div id="challenge-feedback">
+        <div id="challenge-fb-title">SAVED!</div>
+        <div id="challenge-ref">1 Samuel 17:49</div>
+      </div>
+    </div>
+    <div class="scroll-roller"></div>
+  </div>
+</div>
+
+<div id="paused" class="screen"><div>
+  <h1>PAUSED</h1>
+  <p>Press <span class="key">Esc</span> to resume</p>
+  <p class="leave">Press <span class="key">Q</span> to go back to Awanacade</p>
+  <div class="btn-row">
+    <button id="btn-resume" class="arc-btn" type="button">RESUME</button>
+    <a class="arc-btn secondary" href="../arcade.html" style="text-decoration:none">← ARCADE MENU</a>
+  </div>
+</div></div>
+
+<div id="over" class="screen"><div>
+  <h1 id="over-title">QUEST COMPLETE</h1>
+  <p id="over-detail"></p>
+  <p id="over-best" class="key"></p>
+  <p>Press <span class="key">Space</span> to play again</p>
+  <div class="btn-row">
+    <button id="btn-again" class="arc-btn" type="button">PLAY AGAIN</button>
+    <a class="arc-btn secondary" href="../arcade.html" style="text-decoration:none">← ARCADE MENU</a>
+  </div>
+</div></div>
+
+<div id="help" class="screen"><div>
+  <h1>CONTROLS</h1>
+  <table>
+    <tr><td class="key">Arrows / WASD / Swipe</td><td>Move Bible Pac-Man through the maze</td></tr>
+    <tr><td class="key">A B C D / 1-4 / Click</td><td>Answer Bible Challenge trivia</td></tr>
+    <tr><td class="key">Space / Enter</td><td>Start game or confirm choice</td></tr>
+    <tr><td class="key">Esc / P</td><td>Pause or resume</td></tr>
+    <tr><td class="key">Q (while paused)</td><td>Back to Awanacade</td></tr>
+    <tr><td class="key">M</td><td>Chiptune sound on / off</td></tr>
+    <tr><td class="key">?</td><td>This help</td></tr>
+  </table>
+  <p class="dim">Press any key to close</p>
+</div></div>
+
+<script>
+(() => {
+'use strict';
+
+// =============================================================================
+// SETTINGS — Awanacade standalone 2D Canvas edition (zero external dependencies)
+// =============================================================================
+const NAME = 'bible-pacman';
+const PALETTE = themed({
+  mode: 'dark',
+  background: '#1a1b26', foreground: '#a9b1d6', accent: '#7aa2f7', muted: '#414868',
+  red: '#f7768e', green: '#9ece6a', yellow: '#e0af68', blue: '#7aa2f7', magenta: '#ad8ee6', cyan: '#449dab', orange: '#eb927b',
+});
+const BEST_IS = 'higher';
+const formatScore = value => Math.floor(value).toLocaleString();
+const KEY_REPEAT = false;
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+
+function launchParam(name) {
+  return new URLSearchParams(location.hash.slice(1)).get(name);
+}
+
+function themed(fallback) {
+  let current = {};
+  try { current = JSON.parse(launchParam('palette') ?? '{}'); } catch {}
+  const palette = { ...fallback };
+  for (const key of Object.keys(fallback)) {
+    const value = current[key];
+    if (key === 'mode' ? value === 'light' || value === 'dark' : /^#[0-9a-f]{6}$/i.test(value ?? '')) palette[key] = value;
+  }
+  return palette;
+}
+
+for (const [key, value] of Object.entries(PALETTE)) document.documentElement.style.setProperty(`--${key}`, value);
+
+// Saved data with localStorage + in-memory fallback for restricted file origins.
+const _memStore = new Map();
+const saved = {
+  get(key, fallback) {
+    const k = `awanacade:${NAME}:${key}`;
+    try {
+      const raw = localStorage.getItem(k);
+      if (raw !== null) return JSON.parse(raw) ?? fallback;
+    } catch {}
+    return _memStore.has(k) ? _memStore.get(k) : fallback;
+  },
+  set(key, value) {
+    const k = `awanacade:${NAME}:${key}`;
+    _memStore.set(k, value);
+    try { localStorage.setItem(k, JSON.stringify(value)); } catch {}
+  },
+  remove(key) {
+    const k = `awanacade:${NAME}:${key}`;
+    _memStore.delete(k);
+    try { localStorage.removeItem(k); } catch {}
+  },
+};
+
+// Seeded randomness, so #seed=1 plays the same round on every run.
+const FIXED_SEED = launchParam('seed') !== null;
+let _seed = Number(launchParam('seed') ?? Date.now()) >>> 0;
+function random() {
+  _seed = (_seed + 0x6d2b79f5) >>> 0;
+  let t = Math.imul(_seed ^ (_seed >>> 15), _seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+// Keys. isHeld() is what is down now. wasPressed() is what went down since it was last asked.
+const ACTIONS = {
+  left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'],
+  action: ['Space', 'Enter'], pause: ['Escape', 'KeyP'], leave: ['KeyQ'], mute: ['KeyM'], help: ['Slash'],
+};
+const _held = new Set(), _pressed = new Set(), _stepPressed = new Set();
+let _inStep = false;
+const isHeld = action => ACTIONS[action].some(code => _held.has(code));
+const wasPressed = action => ACTIONS[action].some(code => (_inStep ? _stepPressed : _pressed).has(code));
+addEventListener('keydown', event => {
+  if (Object.values(ACTIONS).flat().includes(event.code)) event.preventDefault();
+  const moving = ['left', 'right', 'up', 'down'].some(action => ACTIONS[action].includes(event.code));
+  if (!event.repeat || (KEY_REPEAT && moving)) { _pressed.add(event.code); _stepPressed.add(event.code); }
+  _held.add(event.code);
+  _unlockSound();
+});
+addEventListener('keyup', event => _held.delete(event.code));
+addEventListener('blur', () => _held.clear());
+
+document.addEventListener('mousedown', event => { if (event.target.closest('button')) event.preventDefault(); });
+document.addEventListener('pointerdown', () => _unlockSound(), { passive: true });
+
+// Sound, synthesized so the game stays one file. Browsers allow it only after a key press or click.
+let _audio = null, _muted = saved.get('muted', false);
+function _unlockSound() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    _audio ??= new AudioCtx();
+    _audio.resume();
+  } catch {}
+}
+function sound(freq = 440, seconds = 0.1, type = 'square', slideTo = freq, volume = 0.15) {
+  if (_muted || _audio?.state !== 'running') return;
+  const t = _audio.currentTime, osc = _audio.createOscillator(), gain = _audio.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), t + seconds);
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+  osc.connect(gain).connect(_audio.destination);
+  osc.start(t);
+  osc.stop(t + seconds);
+}
+function noise(seconds = 0.15, volume = 0.2, tone = 2000) {
+  if (_muted || _audio?.state !== 'running') return;
+  const t = _audio.currentTime, buffer = _audio.createBuffer(1, Math.ceil(_audio.sampleRate * seconds), _audio.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const source = _audio.createBufferSource(), filter = _audio.createBiquadFilter(), gain = _audio.createGain();
+  source.buffer = buffer;
+  filter.type = 'lowpass';
+  filter.frequency.value = tone;
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+  source.connect(filter).connect(gain).connect(_audio.destination);
+  source.start(t);
+}
+
+const $ = id => document.getElementById(id);
+let state = 'title', score = 0, best = saved.get('best', null), shake = 0;
+let _helpFrom = 'title';
+
+// =============================================================================
+// THE GAME — Bible Pac-Man: The Scripture Quest
+// =============================================================================
+const COLS = 25, ROWS = 17, TILE = 32, PAD = 16;
+const CW = COLS * TILE + PAD * 2;   // 832
+const CH = ROWS * TILE + PAD * 2;   // 576
+const BOARD_W = 26, BOARD_H = 18;
+const POWER_DURATION = 8.0;
+const GATE_X = 12, EXIT_Y = 5, PEN_Y = 7.5;
+
+// 4 Distinct, Verified, Symmetric, Zero-Dead-End Maps
+const MAPS = [
+  {
+    name: 'THE WILDERNESS MAZE',
+    subtitle: 'MAZE OF FAITH',
+    penLabel: 'GHOST SPAWN',
+    verse: 'FAITH CAN MOVE MOUNTAINS — MATTHEW 17:20',
+    theme: 'wilderness',
+    rows: [
+      '####T###############T####',
+      '#B..S...#.......#...S..B#',
+      '#.###.#.#.#####.#.#.###.#',
+      '#.#...#...S...S...#...#.#',
+      '#.#.###.####.####.###.#.#',
+      '#...S...............S...#',
+      '###.#.## ##---## ##.#.###',
+      '###.#.## #GGGGG# ##.#.###',
+      '  S..    #GGGGG#    ..S  ',
+      '###.#.## ####### ##.#.###',
+      '#...#.......S.......#...#',
+      '#.###.###.#####.###.###.#',
+      '#.#..S..#.......#..S..#.#',
+      '#.#.###.#...P...#.###.#.#',
+      '#...#T..#.##.##.#..T#...#',
+      '#B.S....S.......S....S.B#',
+      '#########################',
+    ],
+  },
+  {
+    name: 'ANCIENT JERUSALEM',
+    subtitle: 'THE ROAD TO JERUSALEM',
+    penLabel: 'PIT OF TEMPTATIONS',
+    verse: 'PRAY FOR THE PEACE OF JERUSALEM — PSALM 122:6',
+    theme: 'jerusalem',
+    rows: [
+      '###T#################T###',
+      '#B...S..#...S...#..S...B#',
+      '#.#####.#.#####.#.#####.#',
+      '#.#.....S.......S.....#.#',
+      '#.#.###.###.#.###.###.#.#',
+      '  ..#....   .   ....#..  ',
+      '###.#.## ##---## ##.#.###',
+      '#T..#.## #GGGGG# ##.#..T#',
+      '#...#.   #GGGGG#   .#...#',
+      '#.###.## ####### ##.###.#',
+      '#....S......S......S....#',
+      '  .#.###.#######.###.#.  ',
+      '##.#...#....P....#...#.##',
+      '#..###.#.###.###.#.###..#',
+      '#..#T..S.#.....#.S..T#..#',
+      '#B....##...S.S...##....B#',
+      '#########################',
+    ],
+  },
+  {
+    name: "BABYLON'S LIONS' DEN",
+    subtitle: "DANIEL'S LIONS' DEN",
+    penLabel: "THE LIONS' PIT",
+    verse: 'MY GOD SENT HIS ANGEL, AND HE SHUT THE MOUTHS OF THE LIONS — DANIEL 6:22',
+    theme: 'lions',
+    rows: [
+      '######T####...####T######',
+      '#B..S.....#...#.....S..B#',
+      '#.###.###.#.#.#.###.###.#',
+      '#.#...#..S.....S..#...#.#',
+      '#.#.###.####.####.###.#.#',
+      '#....S...       ...S....#',
+      '###.###. ##---## .###.###',
+      '#T..#... #GGGGG# ...#..T#',
+      '  S.#.## #GGGGG# ##.#.S  ',
+      '###.#.## ####### ##.#.###',
+      '#...#.......S.......#...#',
+      '#.###.####.###.####.###.#',
+      '#...S..#....P....#..S...#',
+      '#.####.#.###.###.#.####.#',
+      '#.#T...S...#.#...S...T#.#',
+      '#B....####.....####....B#',
+      '###########...###########',
+    ],
+  },
+  {
+    name: 'THE RED SEA CROSSING',
+    subtitle: 'THE PARTED WATERS',
+    penLabel: 'SEA OF DOUBT',
+    verse: 'THE LORD WILL FIGHT FOR YOU; YOU NEED ONLY TO BE STILL — EXODUS 14:14',
+    theme: 'redsea',
+    rows: [
+      '#####T#############T#####',
+      '#B.S....#...S...#....S.B#',
+      '#.#.###.#.#####.#.###.#.#',
+      '#...#...S.......S...#...#',
+      '###.#.#####.#.#####.#.###',
+      '  S........ . ........S  ',
+      '###.###. ##---## .###.###',
+      '#...#... #GGGGG# ...#...#',
+      '  ..#.## #GGGGG# ##.#..  ',
+      '###.#.## ####### ##.#.###',
+      '#...#..S....S....S..#...#',
+      '#.#.#.###.#####.###.#.#.#',
+      '#.#...#.....P.....#...#.#',
+      '#.###.#.####.####.#.###.#',
+      '#...S...#..T.T..#...S...#',
+      '#B.####....S.S....####.B#',
+      '#########################',
+    ],
+  },
+];
+
+// The 6 Iconic Ghosts
+const GHOST_SPECS = [
+  { id: 'pride',  name: 'PRIDE',  color: '#ef4444', dark: '#991b1b', slot: [10.4, 7.05], scatter: [23, 1],  delay: 0.7,  ai: 'chaser'  },
+  { id: 'doubt',  name: 'DOUBT',  color: '#3b82f6', dark: '#1d4ed8', slot: [12.0, 7.05], scatter: [23, 15], delay: 2.4,  ai: 'flanker' },
+  { id: 'greed',  name: 'GREED',  color: '#22c55e', dark: '#15803d', slot: [13.6, 7.05], scatter: [1, 1],   delay: 4.3,  ai: 'ambush'  },
+  { id: 'fear',   name: 'FEAR',   color: '#9333ea', dark: '#581c87', slot: [10.4, 8.32], scatter: [1, 15],  delay: 6.2,  ai: 'shy'     },
+  { id: 'envy',   name: 'ENVY',   color: '#f97316', dark: '#c2410c', slot: [12.0, 8.32], scatter: [6, 1],   delay: 8.2,  ai: 'guard'   },
+  { id: 'wrath',  name: 'WRATH',  color: '#ec4899', dark: '#9d174d', slot: [13.6, 8.32], scatter: [18, 15], delay: 10.2, ai: 'wrath'   },
+];
+
+// 42 Classic Family-Friendly Bible Trivia Questions (balanced A/B/C/D answers)
+const TRIVIA_BANK = [
+  { q: 'Who defeated the giant Goliath with a sling and a stone?', opts: ['Samson', 'David', 'Solomon', 'Moses'], ans: 1, ref: '1 Samuel 17:49' },
+  { q: 'Who built a massive wooden ark to survive the great flood?', opts: ['Noah', 'Abraham', 'Isaac', 'Jacob'], ans: 0, ref: 'Genesis 6:14' },
+  { q: 'Which prophet was thrown into a den of lions and kept safe by God?', opts: ['Elijah', 'Isaiah', 'Daniel', 'Jeremiah'], ans: 2, ref: 'Daniel 6:22' },
+  { q: 'Who parted the Red Sea by stretching out his staff?', opts: ['Aaron', 'Joshua', 'Joseph', 'Moses'], ans: 3, ref: 'Exodus 14:21' },
+  { q: 'Which prophet was swallowed by a great fish for three days?', opts: ['Jonah', 'Amos', 'Micah', 'Joel'], ans: 0, ref: 'Jonah 1:17' },
+  { q: 'In what town was Jesus born?', opts: ['Nazareth', 'Bethlehem', 'Jericho', 'Capernaum'], ans: 1, ref: 'Luke 2:4-7' },
+  { q: 'How many disciples (apostles) did Jesus choose to follow Him closely?', opts: ['7', '10', '12', '15'], ans: 2, ref: 'Matthew 10:1-2' },
+  { q: 'Who was given a colorful coat by his father Jacob?', opts: ['Benjamin', 'Judah', 'Reuben', 'Joseph'], ans: 3, ref: 'Genesis 37:3' },
+  { q: 'What is the very first book of the Bible?', opts: ['Genesis', 'Exodus', 'Psalms', 'Matthew'], ans: 0, ref: 'Genesis 1:1' },
+  { q: 'Who was the strongest man in the Bible, whose strength was linked to his hair?', opts: ['Gideon', 'Samson', 'Saul', 'Caleb'], ans: 1, ref: 'Judges 16:17' },
+  { q: 'What food did God rain down from heaven for the Israelites in the wilderness?', opts: ['Figs', 'Olives', 'Manna', 'Honey'], ans: 2, ref: 'Exodus 16:15' },
+  { q: 'Who led the Israelites around the walls of Jericho until they fell?', opts: ['Moses', 'Samuel', 'Caleb', 'Joshua'], ans: 3, ref: 'Joshua 6:20' },
+  { q: 'Which wise king of Israel asked God for wisdom instead of riches?', opts: ['Solomon', 'David', 'Hezekiah', 'Josiah'], ans: 0, ref: '1 Kings 3:9' },
+  { q: 'How many days and nights did it rain during Noah’s flood?', opts: ['7', '40', '12', '100'], ans: 1, ref: 'Genesis 7:12' },
+  { q: 'What did God create on the very first day?', opts: ['Animals', 'Stars', 'Light', 'Trees'], ans: 2, ref: 'Genesis 1:3' },
+  { q: 'Who was the mother of Jesus?', opts: ['Martha', 'Elizabeth', 'Ruth', 'Mary'], ans: 3, ref: 'Luke 1:30-31' },
+  { q: 'Which book of the Bible is filled with songs and prayers, many written by David?', opts: ['Psalms', 'Proverbs', 'Job', 'Numbers'], ans: 0, ref: 'Psalm 23:1' },
+  { q: 'Who baptized Jesus in the Jordan River?', opts: ['Peter', 'John the Baptist', 'Andrew', 'Paul'], ans: 1, ref: 'Matthew 3:13' },
+  { q: 'How many loaves of bread and fish did Jesus use to feed the 5,000?', opts: ['3 loaves, 5 fish', '7 loaves, 3 fish', '5 loaves, 2 fish', '10 loaves, 4 fish'], ans: 2, ref: 'John 6:9' },
+  { q: 'Which brave queen saved her people by speaking to the king of Persia?', opts: ['Naomi', 'Deborah', 'Sarah', 'Esther'], ans: 3, ref: 'Esther 4:14' },
+  { q: 'What sign did God put in the sky to promise never to flood the whole earth again?', opts: ['A rainbow', 'A bright star', 'A dove', 'A cloud'], ans: 0, ref: 'Genesis 9:13' },
+  { q: 'Who walked on water toward Jesus before beginning to doubt?', opts: ['James', 'Peter', 'Thomas', 'Philip'], ans: 1, ref: 'Matthew 14:29' },
+  { q: 'On which mountain did Moses receive the Ten Commandments?', opts: ['Mount Olive', 'Mount Carmel', 'Mount Sinai', 'Mount Zion'], ans: 2, ref: 'Exodus 19:20' },
+  { q: 'What was Jesus’s first recorded miracle at the wedding in Cana?', opts: ['Healing a blind man', 'Calming a storm', 'Feeding 5,000', 'Turning water into wine'], ans: 3, ref: 'John 2:1-11' },
+  { q: 'Who climbed a sycamore tree just to see Jesus pass by?', opts: ['Zacchaeus', 'Nicodemus', 'Lazarus', 'Barnabas'], ans: 0, ref: 'Luke 19:4' },
+  { q: 'Which friend did Jesus raise from the dead after four days in a tomb?', opts: ['Stephen', 'Lazarus', 'Timothy', 'Silas'], ans: 1, ref: 'John 11:43-44' },
+  { q: 'Who was the first man created by God?', opts: ['Abel', 'Seth', 'Adam', 'Enoch'], ans: 2, ref: 'Genesis 2:7' },
+  { q: 'Which apostle wrote many letters to early churches, including Romans and Philippians?', opts: ['Jude', 'Bartholomew', 'Matthew', 'Paul'], ans: 3, ref: 'Romans 1:1' },
+  { q: 'In Jesus’s parable, who stopped to help the wounded traveler on the road to Jericho?', opts: ['The Good Samaritan', 'The Priest', 'The Tax Collector', 'The Shepherd'], ans: 0, ref: 'Luke 10:33' },
+  { q: 'What was the name of the garden where Adam and Eve lived?', opts: ['Gethsemane', 'Eden', 'Canaan', 'Galilee'], ans: 1, ref: 'Genesis 2:8' },
+  { q: 'Which prophet was taken up to heaven in a chariot and whirlwind of fire?', opts: ['Elisha', 'Samuel', 'Elijah', 'Nathan'], ans: 2, ref: '2 Kings 2:11' },
+  { q: 'How many commandments did God write on the two stone tablets?', opts: ['5', '7', '12', '10'], ans: 3, ref: 'Exodus 20:1-17' },
+  { q: 'Who was the loyal Moabite woman who told Naomi, "Where you go I will go"?', opts: ['Ruth', 'Hannah', 'Miriam', 'Rachel'], ans: 0, ref: 'Ruth 1:16' },
+  { q: 'What is the very last book of the Bible?', opts: ['Jude', 'Revelation', 'Acts', 'Hebrews'], ans: 1, ref: 'Revelation 22:21' },
+  { q: 'Which bird brought Noah an olive leaf to show the floodwaters were receding?', opts: ['Raven', 'Eagle', 'Dove', 'Sparrow'], ans: 2, ref: 'Genesis 8:11' },
+  { q: 'Before David became king, what was his job?', opts: ['Fisherman', 'Carpenter', 'Scribe', 'Shepherd'], ans: 3, ref: '1 Samuel 16:11' },
+  { q: 'What did God speak to Moses from in the desert?', opts: ['A burning bush', 'A stone pillar', 'A tall cedar', 'A river'], ans: 0, ref: 'Exodus 3:2-4' },
+  { q: 'Who were Daniel’s three friends protected inside the fiery furnace?', opts: ['Peter, James, John', 'Shadrach, Meshach, Abednego', 'Shem, Ham, Japheth', 'Cain, Abel, Seth'], ans: 1, ref: 'Daniel 3:23-27' },
+  { q: 'Which disciple was a fisherman who brought his brother Simon Peter to Jesus?', opts: ['Matthew', 'Luke', 'Andrew', 'Mark'], ans: 2, ref: 'John 1:40-41' },
+  { q: 'Complete the famous verse: "The Lord is my _____, I lack nothing."', opts: ['King', 'Rock', 'Fortress', 'Shepherd'], ans: 3, ref: 'Psalm 23:1' },
+  { q: 'Which city’s name means "City of Peace" and was the capital of King David?', opts: ['Jerusalem', 'Babylon', 'Nineveh', 'Damascus'], ans: 0, ref: '2 Samuel 5:5' },
+  { q: 'What happened on the third day after Jesus was crucified?', opts: ['A flood came', 'He rose from the dead', 'The temple was rebuilt', 'A star fell'], ans: 1, ref: 'Luke 24:6-7' },
+];
+
+// Chiptune Web Audio Helper
+function chiptune(notes, type = 'square', volume = 0.1) {
+  if (_muted || _audio?.state !== 'running') return;
+  const now = _audio.currentTime;
+  for (const [freq, start, dur, slide] of notes) {
+    const osc = _audio.createOscillator();
+    const gain = _audio.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now + start);
+    if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slide), now + start + dur);
+    gain.gain.setValueAtTime(volume, now + start);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
+    osc.connect(gain).connect(_audio.destination);
+    osc.start(now + start);
+    osc.stop(now + start + dur + 0.01);
+  }
+}
+let _wakaFlip = false;
+function sfxManna() {
+  _wakaFlip = !_wakaFlip;
+  sound(_wakaFlip ? 330 : 450, 0.055, 'triangle', _wakaFlip ? 490 : 280, 0.11);
+}
+function sfxScroll() {
+  chiptune([[523, 0, 0.07], [659, 0.055, 0.07], [784, 0.11, 0.09], [1046, 0.17, 0.12]], 'square', 0.09);
+}
+function sfxBible() {
+  chiptune([[392, 0, 0.08], [523, 0.07, 0.08], [659, 0.14, 0.08], [784, 0.21, 0.1], [1046, 0.29, 0.22]], 'square', 0.11);
+}
+function sfxEatGhost() {
+  chiptune([[260, 0, 0.1, 880], [660, 0.09, 0.09, 1320], [1046, 0.17, 0.12]], 'square', 0.12);
+}
+function sfxCaught() {
+  chiptune([[392, 0, 0.12], [370, 0.11, 0.12], [349, 0.22, 0.14], [294, 0.35, 0.28, 220]], 'sawtooth', 0.1);
+}
+function sfxSaved() {
+  chiptune([[523, 0, 0.09], [659, 0.09, 0.09], [784, 0.18, 0.09], [1046, 0.27, 0.16], [1318, 0.42, 0.26]], 'square', 0.11);
+}
+function sfxWrong() {
+  chiptune([[330, 0, 0.13], [311, 0.13, 0.13], [294, 0.26, 0.14], [262, 0.4, 0.34, 185]], 'sawtooth', 0.11);
+}
+function sfxRoundClear() {
+  chiptune([
+    [523, 0, 0.09], [587, 0.09, 0.09], [659, 0.18, 0.09], [784, 0.27, 0.14],
+    [659, 0.42, 0.09], [784, 0.51, 0.09], [1046, 0.6, 0.32],
+  ], 'square', 0.11);
+}
+function sfxStart() {
+  chiptune([[392, 0, 0.08], [494, 0.08, 0.08], [587, 0.16, 0.08], [784, 0.24, 0.18]], 'square', 0.09);
+}
+
+// Visible & Offscreen 2D Pixel-Art Canvases
+const boardCanvas = $('game');
+boardCanvas.width = CW;
+boardCanvas.height = CH;
+const ctx = boardCanvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+const staticCanvas = document.createElement('canvas');
+staticCanvas.width = CW;
+staticCanvas.height = CH;
+const sctx = staticCanvas.getContext('2d');
+sctx.imageSmoothingEnabled = false;
+
+// Game State
+let roundIndex = 0;            // 0, 1, 2, 3, 4... (wraps maps, ramps speed)
+let pendingStartRound = 0;     // chosen from title screen
+let pendingRestore = null;     // saved state to restore on Continue
+let subState = 'ready';        // 'ready' | 'active' | 'challenge' | 'challengeResult' | 'roundClear'
+let subTimer = 0;
+let elapsed = 0;
+let roundStartScore = 0;
+let grid = [];                 // 2D char array of current map layout
+let items = [];                // 2D char array of remaining collectibles ('.', 'S', 'B', '')
+let torches = [];              // [{x, y}]
+let totalItems = 0, remainingItems = 0, scrollsCollected = 0, totalScrolls = 0;
+let powerTimer = 0, ghostCombo = 0;
+let modeTimer = 0, waveIndex = 0, globalMode = 'scatter';
+let invulnTimer = 0, hitStop = 0;
+let dotsSinceSave = 0;
+
+// Entities & FX
+let pac = { x: 12, y: 13, dir: { x: 0, y: 0 }, nextDir: { x: -1, y: 0 }, facing: { x: 1, y: 0 }, mouth: 0 };
+let ghosts = [];
+let particles = [];
+let popups = [];
+
+// Trivia / Practice State
+let questionDeck = [];
+let activeQuestion = null;
+let challengeFocus = 0;
+let challengeLocked = false;
+let challengeReadyAt = 0;
+let practiceMode = false;
+let practiceStreak = 0;
+let caughtGhost = null;
+
+// Wave schedule: [mode, durationSeconds]
+const WAVES = [
+  ['scatter', 6.5], ['chase', 20], ['scatter', 6.5], ['chase', 20],
+  ['scatter', 5], ['chase', 25], ['scatter', 5], ['chase', 9999],
+];
+
+// Map Visual Palettes (dark & light Omarchy theme adaptive)
+function getThemeColors(mapTheme) {
+  const light = PALETTE.mode === 'light';
+  if (mapTheme === 'jerusalem') {
+    return light ? {
+      bg: '#e8dcc0', floorA: '#dfd0ae', floorB: '#d6c49d', mortar: '#6e522d',
+      brickA: '#b5884a', brickB: '#9e7238', hi: '#e3bd7d', sh: '#5e411d', trim: '#d99b1e', pen: '#8c6d42',
+    } : {
+      bg: '#14100b', floorA: '#2a2117', floorB: '#231b12', mortar: '#160f09',
+      brickA: '#7a5a35', brickB: '#654929', hi: '#b88d54', sh: '#0f0a06', trim: '#f5b82e', pen: '#140f0a',
+    };
+  }
+  if (mapTheme === 'lions') {
+    return light ? {
+      bg: '#ddd6cc', floorA: '#d4cbc0', floorB: '#c9bfb2', mortar: '#4c3e32',
+      brickA: '#8b735b', brickB: '#77614c', hi: '#b8a189', sh: '#413226', trim: '#c98a1a', pen: '#756352',
+    } : {
+      bg: '#100d0b', floorA: '#221d1a', floorB: '#1c1714', mortar: '#0e0b09',
+      brickA: '#5f5246', brickB: '#4e4339', hi: '#917f6d', sh: '#0a0806', trim: '#eab308', pen: '#110d0b',
+    };
+  }
+  if (mapTheme === 'redsea') {
+    return light ? {
+      bg: '#cfe4e8', floorA: '#e4d5b0', floorB: '#dac89e', mortar: '#0e526b',
+      brickA: '#1d8ba8', brickB: '#157491', hi: '#7ad7eb', sh: '#0c3f54', trim: '#bae6fd', pen: '#12536b',
+    } : {
+      bg: '#071722', floorA: '#2d2518', floorB: '#251e13', mortar: '#083247',
+      brickA: '#0e6a87', brickB: '#0b546e', hi: '#38bdf8', sh: '#041a26', trim: '#7dd3fc', pen: '#072433',
+    };
+  }
+  // Wilderness default
+  return light ? {
+    bg: '#e5dfd1', floorA: '#dad2c0', floorB: '#cfc6b2', mortar: '#594e3f',
+    brickA: '#968771', brickB: '#837561', hi: '#c2b49d', sh: '#4a4033', trim: '#d99b1e', pen: '#786c5b',
+  } : {
+    bg: '#111216', floorA: '#26231e', floorB: '#201d18', mortar: '#12100d',
+    brickA: '#6c6356', brickB: '#5a5247', hi: '#9c907f', sh: '#0c0b09', trim: '#e0af68', pen: '#14120f',
+  };
+}
+
+function currentMap() {
+  return MAPS[roundIndex % MAPS.length];
+}
+
+function isWallTile(c) { return c === '#' || c === 'T'; }
+function isPlayerWalkable(tx, ty) {
+  const x = ((tx % COLS) + COLS) % COLS;
+  const y = ((ty % ROWS) + ROWS) % ROWS;
+  const c = grid[y][x];
+  return !isWallTile(c) && c !== '-' && c !== 'G';
+}
+function isGhostWalkable(tx, ty, allowGate = false) {
+  const x = ((tx % COLS) + COLS) % COLS;
+  const y = ((ty % ROWS) + ROWS) % ROWS;
+  const c = grid[y][x];
+  if (isWallTile(c)) return false;
+  if (!allowGate && (c === '-' || c === 'G')) return false;
+  return true;
+}
+
+// =============================================================================
+// STATIC STONE-BRICK MAZE RENDERER (16-bit Pixel Art)
+// =============================================================================
+function renderStaticMaze() {
+  const map = currentMap();
+  const pal = getThemeColors(map.theme);
+  const light = PALETTE.mode === 'light';
+
+  sctx.fillStyle = pal.bg;
+  sctx.fillRect(0, 0, CW, CH);
+
+  // Outer stone bevel border
+  sctx.fillStyle = pal.mortar;
+  sctx.fillRect(4, 4, CW - 8, CH - 8);
+  sctx.strokeStyle = pal.trim;
+  sctx.lineWidth = 2;
+  sctx.strokeRect(8, 8, CW - 16, CH - 16);
+
+  // Seeded tile variation helper (purely deterministic per tile)
+  const tileHash = (x, y) => Math.abs(Math.sin((x + 1) * 12.9898 + (y + 1) * 78.233 + roundIndex * 7.1) * 43758.5453) % 1;
+
+  // 1. Stone Floor Tiles
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      const px = PAD + x * TILE, py = PAD + y * TILE;
+      const c = grid[y][x];
+      if (isWallTile(c)) continue;
+      const h = tileHash(x, y);
+      if (c === 'G' || c === '-') {
+        sctx.fillStyle = pal.pen;
+        sctx.fillRect(px, py, TILE, TILE);
+      } else {
+        sctx.fillStyle = (x + y) % 2 === 0 ? pal.floorA : pal.floorB;
+        sctx.fillRect(px, py, TILE, TILE);
+        // Subtle stone slab joint & speckle
+        sctx.fillStyle = light ? 'rgba(0,0,0,0.06)' : 'rgba(0,0,0,0.22)';
+        sctx.fillRect(px, py, TILE, 1);
+        sctx.fillRect(px, py, 1, TILE);
+        if (h > 0.72) {
+          sctx.fillStyle = light ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.05)';
+          sctx.fillRect(px + 6 + Math.floor(h * 12), py + 8 + Math.floor((h * 29) % 14), 4, 2);
+        }
+        // Subtle ancient carved glyph on special floor slabs
+        if (h < 0.08 && c !== 'B' && c !== 'P') {
+          sctx.strokeStyle = light ? 'rgba(90,70,40,0.18)' : 'rgba(220,190,130,0.09)';
+          sctx.lineWidth = 1;
+          sctx.strokeRect(px + 7, py + 7, 18, 18);
+          sctx.beginPath();
+          sctx.moveTo(px + 12, py + 12); sctx.lineTo(px + 20, py + 12);
+          sctx.moveTo(px + 16, py + 12); sctx.lineTo(px + 16, py + 21);
+          sctx.stroke();
+        }
+      }
+    }
+  }
+
+  // 2. Drop shadows cast by walls onto floor tiles below/right
+  sctx.fillStyle = light ? 'rgba(35,24,12,0.22)' : 'rgba(0,0,0,0.48)';
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      if (!isWallTile(grid[y][x])) continue;
+      const px = PAD + x * TILE, py = PAD + y * TILE;
+      if (y + 1 < ROWS && !isWallTile(grid[y + 1][x])) sctx.fillRect(px, py + TILE, TILE, 6);
+      if (x + 1 < COLS && !isWallTile(grid[y][x + 1])) sctx.fillRect(px + TILE, py, 5, TILE);
+    }
+  }
+
+  // 3. Stone-Brick Walls
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      if (!isWallTile(grid[y][x])) continue;
+      const px = PAD + x * TILE, py = PAD + y * TILE;
+      const h = tileHash(x, y);
+
+      // Base mortar
+      sctx.fillStyle = pal.mortar;
+      sctx.fillRect(px, py, TILE, TILE);
+
+      // 2 rows of staggered 16-bit stone bricks
+      const b1 = h > 0.5 ? pal.brickA : pal.brickB;
+      const b2 = h > 0.5 ? pal.brickB : pal.brickA;
+      // Top brick pair
+      sctx.fillStyle = b1; sctx.fillRect(px + 1, py + 1, 14, 14);
+      sctx.fillStyle = b2; sctx.fillRect(px + 17, py + 1, 14, 14);
+      // Bottom staggered bricks
+      sctx.fillStyle = b2; sctx.fillRect(px + 1, py + 17, 7, 14);
+      sctx.fillStyle = b1; sctx.fillRect(px + 10, py + 17, 13, 14);
+      sctx.fillStyle = b2; sctx.fillRect(px + 25, py + 17, 6, 14);
+
+      // Brick top-left pixel highlights
+      sctx.fillStyle = pal.hi;
+      sctx.fillRect(px + 1, py + 1, 14, 2);
+      sctx.fillRect(px + 17, py + 1, 14, 2);
+      sctx.fillRect(px + 10, py + 17, 13, 2);
+
+      // Brick bottom-right pixel shade
+      sctx.fillStyle = pal.sh;
+      sctx.fillRect(px + 1, py + 13, 14, 2);
+      sctx.fillRect(px + 17, py + 13, 14, 2);
+      sctx.fillRect(px + 10, py + 29, 13, 2);
+
+      // Exposed outer wall edges get crisp arcade trim (Jerusalem gold inlay / Lions' carvings)
+      const openUp = y > 0 && !isWallTile(grid[y - 1][x]);
+      const openDn = y < ROWS - 1 && !isWallTile(grid[y + 1][x]);
+      const openLt = x > 0 && !isWallTile(grid[y][x - 1]);
+      const openRt = x < COLS - 1 && !isWallTile(grid[y][x + 1]);
+      if (map.theme === 'jerusalem' || map.theme === 'lions') {
+        sctx.fillStyle = pal.trim;
+        if (openUp) sctx.fillRect(px, py, TILE, 2);
+        if (openDn) sctx.fillRect(px, py + TILE - 2, TILE, 2);
+        if (openLt) sctx.fillRect(px, py, 2, TILE);
+        if (openRt) sctx.fillRect(px + TILE - 2, py, 2, TILE);
+      } else {
+        sctx.fillStyle = pal.hi;
+        if (openUp) sctx.fillRect(px, py, TILE, 2);
+        if (openLt) sctx.fillRect(px, py, 2, TILE);
+        sctx.fillStyle = pal.sh;
+        if (openDn) sctx.fillRect(px, py + TILE - 2, TILE, 2);
+        if (openRt) sctx.fillRect(px + TILE - 2, py, 2, TILE);
+      }
+
+      // Lion emblem relief on Lions' Den corners
+      if (map.theme === 'lions' && h > 0.86 && grid[y][x] !== 'T') {
+        sctx.fillStyle = pal.trim;
+        sctx.fillRect(px + 11, py + 10, 10, 10);
+        sctx.fillStyle = pal.mortar;
+        sctx.fillRect(px + 13, py + 13, 2, 2);
+        sctx.fillRect(px + 17, py + 13, 2, 2);
+        sctx.fillRect(px + 14, py + 17, 4, 2);
+      }
+    }
+  }
+
+  // 4. Iron Portcullis Gate for Ghost Spawn Pen
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      if (grid[y][x] !== '-') continue;
+      const px = PAD + x * TILE, py = PAD + y * TILE;
+      // Horizontal iron crossbar
+      sctx.fillStyle = '#94a3b8';
+      sctx.fillRect(px, py + 12, TILE, 4);
+      sctx.fillStyle = '#475569';
+      sctx.fillRect(px, py + 16, TILE, 3);
+      // Vertical iron bars
+      for (let bx = 4; bx < TILE; bx += 8) {
+        sctx.fillStyle = '#cbd5e1';
+        sctx.fillRect(px + bx, py + 2, 3, TILE - 4);
+        sctx.fillStyle = '#334155';
+        sctx.fillRect(px + bx + 3, py + 2, 1, TILE - 4);
+      }
+    }
+  }
+
+  // 5. Carved Stone Signplate on Ghost Spawn Pen (Row 9 wall below pen)
+  const signX = PAD + 9 * TILE + 8;
+  const signY = PAD + 9 * TILE + 6;
+  const signW = 7 * TILE - 16;
+  const signH = 20;
+  sctx.fillStyle = light ? '#4a3518' : '#18130d';
+  sctx.fillRect(signX, signY, signW, signH);
+  sctx.strokeStyle = pal.trim;
+  sctx.lineWidth = 2;
+  sctx.strokeRect(signX, signY, signW, signH);
+  sctx.fillStyle = '#fde68a';
+  sctx.font = 'bold 11px ui-monospace, monospace';
+  sctx.textAlign = 'center';
+  sctx.textBaseline = 'middle';
+  sctx.fillText(map.penLabel, signX + signW / 2, signY + signH / 2 + 1);
+}
+
+// =============================================================================
+// LIVE PIXEL-ART SPRITE RENDERER
+// =============================================================================
+function drawAnimatedSeaWalls(t) {
+  if (currentMap().theme !== 'redsea') return;
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      if (!isWallTile(grid[y][x])) continue;
+      const px = PAD + x * TILE, py = PAD + y * TILE;
+      const wave = Math.sin(t * 3.2 + x * 0.75 + y * 0.5);
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.28)';
+      ctx.fillRect(px + 3, py + 6 + Math.round(wave * 2), 12, 3);
+      ctx.fillRect(px + 17, py + 20 - Math.round(wave * 2), 11, 3);
+    }
+  }
+}
+
+function drawTorches(t) {
+  const light = PALETTE.mode === 'light';
+  for (let i = 0; i < torches.length; i++) {
+    const { x, y } = torches[i];
+    const cx = PAD + x * TILE + TILE / 2;
+    const cy = PAD + y * TILE + TILE / 2;
+    const flick = Math.sin(t * 14 + i * 2.1) * 0.15 + Math.cos(t * 23 + i) * 0.1;
+
+    // Warm torchlight glow pool
+    const r = (light ? 36 : 56) + flick * 10;
+    const g = ctx.createRadialGradient(cx, cy - 2, 2, cx, cy - 2, r);
+    g.addColorStop(0, light ? 'rgba(255, 190, 50, 0.32)' : 'rgba(255, 165, 45, 0.34)');
+    g.addColorStop(1, 'rgba(255, 120, 0, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx, cy - 2, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sconce handle
+    ctx.fillStyle = '#3f3f46';
+    ctx.fillRect(cx - 2, cy + 2, 4, 9);
+    ctx.fillStyle = '#71717a';
+    ctx.fillRect(cx - 5, cy, 10, 3);
+
+    // 3-layer animated pixel flame
+    const h = 8 + Math.round(flick * 8);
+    ctx.fillStyle = '#f97316';
+    ctx.fillRect(cx - 4, cy - h, 8, h);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(cx - 3, cy - h + 2, 6, h - 2);
+    ctx.fillStyle = '#fef9c3';
+    ctx.fillRect(cx - 1, cy - Math.max(3, h - 4), 2, Math.max(3, h - 4));
+  }
+}
+
+function drawCollectibles(t) {
+  const light = PALETTE.mode === 'light';
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      const item = items[y][x];
+      if (!item) continue;
+      const cx = PAD + x * TILE + TILE / 2;
+      const cy = PAD + y * TILE + TILE / 2;
+
+      if (item === '.') {
+        // Glowing Manna Dot
+        const pulse = 0.85 + 0.15 * Math.sin(t * 4.5 + x * 0.5 + y * 0.7);
+        ctx.fillStyle = light ? 'rgba(180, 100, 0, 0.25)' : 'rgba(253, 224, 71, 0.26)';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 6.5 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+        if (light) {
+          ctx.fillStyle = '#92400e';
+          ctx.fillRect(cx - 4, cy - 4, 8, 8);
+        }
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(cx - 3, cy - 3, 6, 6);
+        ctx.fillStyle = '#fefce8';
+        ctx.fillRect(cx - 2, cy - 2, 3, 3);
+      } else if (item === 'S') {
+        // Scattered Scripture Scroll
+        const bob = Math.round(Math.sin(t * 4 + x + y) * 1.5);
+        const sy = cy + bob;
+        ctx.fillStyle = light ? 'rgba(217, 119, 6, 0.22)' : 'rgba(251, 191, 36, 0.24)';
+        ctx.beginPath();
+        ctx.arc(cx, sy, 11, 0, Math.PI * 2);
+        ctx.fill();
+        // Wooden roller caps
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(cx - 8, sy - 6, 16, 12);
+        // Parchment body
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(cx - 6, sy - 7, 12, 14);
+        ctx.fillStyle = '#fde68a';
+        ctx.fillRect(cx - 6, sy + 2, 12, 5);
+        // Scripture ink lines + red seal
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(cx - 4, sy - 4, 8, 1);
+        ctx.fillRect(cx - 4, sy - 1, 7, 1);
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(cx - 2, sy + 2, 4, 3);
+      } else if (item === 'B') {
+        // Corner Holy Bible Power Pellet
+        const pulse = 1 + 0.1 * Math.sin(t * 6);
+        const bob = Math.round(Math.sin(t * 3.8 + x) * 2);
+        const by = cy + bob;
+
+        // Radiant golden halo
+        const grad = ctx.createRadialGradient(cx, by, 3, cx, by, 18 * pulse);
+        grad.addColorStop(0, 'rgba(254, 240, 138, 0.85)');
+        grad.addColorStop(0.55, 'rgba(250, 204, 21, 0.35)');
+        grad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, by, 18 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Book leather cover & gold trim
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(cx - 10, by - 11, 20, 22);
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(cx - 9, by - 10, 17, 20);
+        // Pages edge
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(cx + 7, by - 9, 2, 18);
+        // Gold cover border
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(cx - 7.5, by - 8.5, 13, 17);
+        // Glowing golden Cross on cover
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(cx - 2, by - 6, 3, 12);
+        ctx.fillRect(cx - 5, by - 3, 9, 3);
+      }
+    }
+  }
+}
+
+function drawBiblePacMan(t) {
+  const cx = PAD + pac.x * TILE + TILE / 2;
+  const cy = PAD + pac.y * TILE + TILE / 2;
+
+  // Invulnerability blink after SAVED respawn
+  if (invulnTimer > 0 && Math.floor(t * 14) % 2 === 0) {
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+  } else {
+    ctx.save();
+  }
+
+  // Divine aura when Holy Bible power pellet or post-SAVED shield is active
+  if (powerTimer > 0 || invulnTimer > 0) {
+    const r = 18 + Math.sin(t * 12) * 2.5;
+    const aura = ctx.createRadialGradient(cx, cy, 4, cx, cy, r);
+    aura.addColorStop(0, 'rgba(254, 240, 138, 0.65)');
+    aura.addColorStop(1, 'rgba(250, 204, 21, 0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Facing angle
+  let angle = 0;
+  if (pac.facing.x < 0) angle = Math.PI;
+  else if (pac.facing.y < 0) angle = -Math.PI / 2;
+  else if (pac.facing.y > 0) angle = Math.PI / 2;
+
+  // Chomping mouth aperture
+  const mouthOpen = 0.14 + Math.abs(Math.sin(pac.mouth)) * 0.42;
+
+  // Yellow body with crisp outline
+  ctx.fillStyle = '#facc15';
+  ctx.strokeStyle = '#713f12';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.arc(cx, cy, 12.5, angle + mouthOpen, angle + Math.PI * 2 - mouthOpen);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Subtle warm highlight arc
+  ctx.fillStyle = '#fef08a';
+  ctx.beginPath();
+  ctx.arc(cx - 3, cy - 4, 3.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Expressive Eye
+  let ex = cx, ey = cy - 5;
+  if (pac.facing.x < 0) { ex = cx - 2; ey = cy - 5; }
+  else if (pac.facing.x > 0) { ex = cx + 2; ey = cy - 5; }
+  else if (pac.facing.y < 0) { ex = cx + 5; ey = cy - 2; }
+  else if (pac.facing.y > 0) { ex = cx + 5; ey = cy + 2; }
+  ctx.fillStyle = '#18140e';
+  ctx.fillRect(Math.round(ex) - 2, Math.round(ey) - 2, 4, 4);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(Math.round(ex) - 1, Math.round(ey) - 2, 1.5, 1.5);
+
+  // Floating Glowing Golden HALO above head!
+  const haloY = cy - 16 + Math.sin(t * 7) * 1.3;
+  ctx.strokeStyle = 'rgba(254, 240, 138, 0.55)';
+  ctx.lineWidth = 4.5;
+  ctx.beginPath();
+  ctx.ellipse(cx, haloY, 9.5, 3, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = '#fef08a';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(cx, haloY, 9.5, 3, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawGhost(g, t) {
+  const cx = PAD + g.x * TILE + TILE / 2;
+  const cy = PAD + g.y * TILE + TILE / 2;
+  const fright = g.frightened && g.mode !== 'eaten';
+  const flash = fright && powerTimer <= 2.0 && Math.floor(t * 8) % 2 === 0;
+  const bodyColor = g.mode === 'eaten' ? null : fright ? (flash ? '#f8fafc' : '#2563eb') : g.spec.color;
+
+  // Wrath mode fiery pulse when few dots remain
+  if (!fright && g.mode === 'active' && g.spec.ai === 'wrath' && remainingItems < totalItems * 0.35) {
+    ctx.fillStyle = 'rgba(236, 72, 153, 0.32)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 16 + Math.sin(t * 14) * 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (bodyColor) {
+    // Tiny devil horns (when not frightened)
+    if (!fright) {
+      ctx.fillStyle = g.spec.dark;
+      ctx.beginPath();
+      ctx.moveTo(cx - 8, cy - 8); ctx.lineTo(cx - 11, cy - 15); ctx.lineTo(cx - 3, cy - 11); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(cx + 8, cy - 8); ctx.lineTo(cx + 11, cy - 15); ctx.lineTo(cx + 3, cy - 11); ctx.fill();
+    }
+
+    // Classic arcade ghost dome + animated wavy 3-bump skirt
+    const wave = Math.sin(t * 14 + g.index * 1.4) > 0 ? 1 : -1;
+    ctx.fillStyle = bodyColor;
+    ctx.strokeStyle = fright ? (flash ? '#1e3a8a' : '#0f172a') : '#161114';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(cx, cy - 2, 11.5, Math.PI, 0, false);
+    ctx.lineTo(cx + 11.5, cy + 10);
+    ctx.lineTo(cx + 7.5, cy + 7 + wave);
+    ctx.lineTo(cx + 3.5, cy + 11);
+    ctx.lineTo(cx, cy + 7 - wave);
+    ctx.lineTo(cx - 3.5, cy + 11);
+    ctx.lineTo(cx - 7.5, cy + 7 + wave);
+    ctx.lineTo(cx - 11.5, cy + 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Subtle specular highlight
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    ctx.fillRect(cx - 7, cy - 9, 4, 4);
+  }
+
+  // Face: Frightened vs Normal/Eaten
+  if (fright) {
+    const faceCol = flash ? '#dc2626' : '#f8fafc';
+    ctx.fillStyle = faceCol;
+    ctx.fillRect(cx - 6, cy - 5, 3.5, 4);
+    ctx.fillRect(cx + 2.5, cy - 5, 3.5, 4);
+    // Wavy scared mouth
+    ctx.strokeStyle = faceCol;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(cx - 7, cy + 4);
+    ctx.lineTo(cx - 4, cy + 2);
+    ctx.lineTo(cx - 1, cy + 4);
+    ctx.lineTo(cx + 2, cy + 2);
+    ctx.lineTo(cx + 5, cy + 4);
+    ctx.lineTo(cx + 7, cy + 2);
+    ctx.stroke();
+  } else {
+    // Expressive eyes looking in movement direction
+    const dx = g.dir.x * 1.8, dy = g.dir.y * 1.8;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.ellipse(cx - 4.2, cy - 3, 3.5, 4.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 4.2, cy - 3, 3.5, 4.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = g.mode === 'eaten' ? '#38bdf8' : '#111827';
+    ctx.beginPath();
+    ctx.arc(cx - 4.2 + dx, cy - 3 + dy, 1.9, 0, Math.PI * 2);
+    ctx.arc(cx + 4.2 + dx, cy - 3 + dy, 1.9, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Unique eyebrows/expression per ghost!
+    if (g.mode !== 'eaten') {
+      ctx.strokeStyle = '#181014';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      if (g.spec.id === 'pride' || g.spec.id === 'wrath') {
+        // Angry furrowed brows
+        ctx.moveTo(cx - 8, cy - 8); ctx.lineTo(cx - 1, cy - 5.5);
+        ctx.moveTo(cx + 8, cy - 8); ctx.lineTo(cx + 1, cy - 5.5);
+      } else if (g.spec.id === 'doubt' || g.spec.id === 'fear') {
+        // Worried raised inner brows
+        ctx.moveTo(cx - 8, cy - 6); ctx.lineTo(cx - 2, cy - 8.5);
+        ctx.moveTo(cx + 8, cy - 6); ctx.lineTo(cx + 2, cy - 8.5);
+      } else {
+        // Scheming / squinting brows (Greed & Envy)
+        ctx.moveTo(cx - 8, cy - 7); ctx.lineTo(cx - 1, cy - 6.5);
+        ctx.moveTo(cx + 8, cy - 7); ctx.lineTo(cx + 1, cy - 6.5);
+      }
+      ctx.stroke();
+    }
+  }
+
+  // Compact crisp name label
+  if (g.mode !== 'eaten') {
+    ctx.font = 'bold 8px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillStyle = 'rgba(0,0,0,0.72)';
+    const labelY = cy - 14;
+    ctx.fillText(g.spec.name, cx + 1, labelY + 1);
+    ctx.fillStyle = fright ? '#93c5fd' : '#fef9c3';
+    ctx.fillText(g.spec.name, cx, labelY);
+  }
+}
+
+function drawParticlesAndPopups() {
+  for (const p of particles) {
+    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(Math.round(p.x - p.size / 2), Math.round(p.y - p.size / 2), p.size, p.size);
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const pop of popups) {
+    ctx.globalAlpha = Math.min(1, pop.life * 2);
+    ctx.font = 'bold 13px ui-monospace, monospace';
+    ctx.fillStyle = '#000000';
+    ctx.fillText(pop.text, pop.x + 1, pop.y + 1);
+    ctx.fillStyle = pop.color;
+    ctx.fillText(pop.text, pop.x, pop.y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function spawnBurst(tx, ty, color, count = 10) {
+  const cx = PAD + tx * TILE + TILE / 2;
+  const cy = PAD + ty * TILE + TILE / 2;
+  for (let i = 0; i < count; i++) {
+    const a = random() * Math.PI * 2;
+    const sp = 35 + random() * 95;
+    particles.push({
+      x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+      size: 2 + Math.floor(random() * 3), color, life: 0.35 + random() * 0.25, maxLife: 0.6,
+    });
+  }
+}
+
+function spawnPopup(tx, ty, text, color = '#fef08a') {
+  popups.push({ x: PAD + tx * TILE + TILE / 2, y: PAD + ty * TILE + TILE / 2 - 4, text, color, life: 0.95 });
+}
+
+// =============================================================================
+// ROUND SETUP, SAVE / RESTORE, HUD SYNC
+// =============================================================================
+function updateHud() {
+  const map = currentMap();
+  const chapter = Math.floor(roundIndex / MAPS.length);
+  const roundNum = roundIndex + 1;
+  $('round-title').textContent = `ROUND ${roundNum}: ${map.name}`;
+  $('round-sub').textContent = chapter > 0 ? `${map.subtitle} · CHAPTER ${chapter + 1}` : map.subtitle;
+  const collected = totalItems - remainingItems;
+  const pct = totalItems > 0 ? Math.round((collected / totalItems) * 100) : 0;
+  $('progress-val').textContent = `${remainingItems} LEFT (${pct}%)`;
+  $('verse-bar').textContent = map.verse;
+
+  const pWrap = $('power-wrap');
+  if (powerTimer > 0) {
+    pWrap.classList.add('active');
+    $('power-bar').style.width = `${Math.max(0, (powerTimer / POWER_DURATION) * 100)}%`;
+    $('power-secs').textContent = `${powerTimer.toFixed(1)}s`;
+  } else {
+    pWrap.classList.remove('active');
+  }
+}
+
+function showBanner(title, sub) {
+  $('banner-title').textContent = title;
+  $('banner-sub').textContent = sub;
+  $('banner').classList.add('show');
+}
+function hideBanner() { $('banner').classList.remove('show'); }
+
+function saveRunState() {
+  if (FIXED_SEED || state !== 'playing') return;
+  saved.set('state', {
+    roundIndex, score, roundStartScore,
+    items: items.map(r => r.join('')),
+  });
+}
+function clearRunState() {
+  if (FIXED_SEED) return;
+  saved.remove('state');
+  updateContinueButton();
+}
+function updateContinueButton() {
+  const btn = $('btn-continue');
+  if (!btn) return;
+  const st = FIXED_SEED ? null : saved.get('state', null);
+  if (st && typeof st.roundIndex === 'number' && Array.isArray(st.items)) {
+    btn.style.display = '';
+    btn.textContent = `CONTINUE ROUND ${st.roundIndex + 1}`;
+  } else {
+    btn.style.display = 'none';
+  }
+}
+
+function checkHighScore() {
+  if (score > (best ?? 0)) {
+    best = score;
+    saved.set('best', best);
+    $('best').textContent = formatScore(best);
+  }
+}
+
+function spawnEntities(keepMode = false) {
+  let px = 12, py = 13;
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      if (grid[y][x] === 'P') { px = x; py = y; }
+    }
+  }
+  pac = { x: px, y: py, dir: { x: 0, y: 0 }, nextDir: { x: -1, y: 0 }, facing: { x: 1, y: 0 }, mouth: 0 };
+  const speedBoost = Math.min(1.6, roundIndex * 0.25);
+  ghosts = GHOST_SPECS.map((spec, index) => ({
+    index,
+    spec,
+    x: spec.slot[0],
+    y: spec.slot[1],
+    dir: { x: 0, y: -1 },
+    mode: 'pen',
+    frightened: false,
+    releaseTimer: Math.max(0.4, spec.delay - speedBoost * 0.8),
+    lastTileX: -1,
+    lastTileY: -1,
+  }));
+  if (!keepMode) {
+    modeTimer = 0;
+    waveIndex = 0;
+    globalMode = WAVES[0][0];
+  }
+  powerTimer = 0;
+  ghostCombo = 0;
+}
+
+function loadRound(idx, restoreItems = null) {
+  roundIndex = idx;
+  const map = currentMap();
+  grid = map.rows.map(r => r.split(''));
+  items = [];
+  torches = [];
+  totalItems = 0;
+  remainingItems = 0;
+  totalScrolls = 0;
+  scrollsCollected = 0;
+
+  for (let y = 0; y < ROWS; y++) {
+    const row = [];
+    for (let x = 0; x < COLS; x++) {
+      const c = grid[y][x];
+      if (c === 'T') torches.push({ x, y });
+      if (c === '.' || c === 'S' || c === 'B') {
+        totalItems++;
+        if (c === 'S') totalScrolls++;
+        const keep = restoreItems ? (restoreItems[y]?.[x] === c) : true;
+        if (keep) {
+          row.push(c);
+          remainingItems++;
+        } else {
+          row.push('');
+          if (c === 'S') scrollsCollected++;
+        }
+      } else {
+        row.push('');
+      }
+    }
+    items.push(row);
+  }
+
+  particles = [];
+  popups = [];
+  spawnEntities(false);
+  invulnTimer = 0;
+  hitStop = 0;
+  dotsSinceSave = 0;
+  renderStaticMaze();
+  updateHud();
+  subState = 'ready';
+  subTimer = 1.25;
+  showBanner(`ROUND ${roundIndex + 1}`, map.name);
+  sfxStart();
+}
+
+// =============================================================================
+// BIBLE CHALLENGE & TRIVIA SYSTEM
+// =============================================================================
+function nextQuestion() {
+  if (questionDeck.length === 0) {
+    questionDeck = TRIVIA_BANK.map((_, i) => i);
+    for (let i = questionDeck.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [questionDeck[i], questionDeck[j]] = [questionDeck[j], questionDeck[i]];
+    }
+  }
+  return TRIVIA_BANK[questionDeck.pop()];
+}
+
+function renderChallengeUI() {
+  const q = activeQuestion;
+  $('challenge-question').textContent = q.q;
+  const btns = [...document.querySelectorAll('#challenge-choices .choice-btn')];
+  btns.forEach((btn, idx) => {
+    btn.classList.remove('correct', 'wrong', 'focused');
+    if (idx === challengeFocus) btn.classList.add('focused');
+    btn.querySelector('.choice-text').textContent = q.opts[idx];
+  });
+  const fb = $('challenge-feedback');
+  fb.classList.remove('show', 'saved', 'retry');
+}
+
+function triggerBibleChallenge(ghost) {
+  practiceMode = false;
+  caughtGhost = ghost;
+  subState = 'challenge';
+  challengeLocked = false;
+  challengeReadyAt = performance.now() + 350;
+  challengeFocus = 0;
+  activeQuestion = nextQuestion();
+  shake = 0.35;
+  sfxCaught();
+
+  $('challenge-sub').innerHTML = 'CAUGHT BY <span class="ghost-tag" id="challenge-ghost"></span>! ANSWER TO RESPAWN WITH PROGRESS SAVED!';
+  const tag = $('challenge-ghost');
+  tag.textContent = ghost.spec.name;
+  tag.style.background = ghost.spec.color;
+  $('challenge-qlabel').textContent = 'BIBLE QUESTION';
+  $('challenge-stakes').innerHTML = '<span class="ok">&#10004; RIGHT: SAVED! Respawn &amp; keep progress</span> &nbsp;&middot;&nbsp; <span class="bad">&#10006; WRONG: TRY AGAIN! Restart round</span>';
+  renderChallengeUI();
+  $('challenge').classList.add('show');
+}
+
+function openPracticeMode() {
+  practiceMode = true;
+  practiceStreak = 0;
+  challengeLocked = false;
+  challengeReadyAt = performance.now() + 150;
+  challengeFocus = 0;
+  activeQuestion = nextQuestion();
+  $('challenge-sub').innerHTML = 'BIBLE TRIVIA PRACTICE &middot; STREAK: <strong id="p-streak">0</strong> &middot; <button id="p-close" style="font-family:inherit;font-weight:800;cursor:pointer;padding:2px 8px;border-radius:4px;border:1px solid #5c3a18;background:#5c3a18;color:#fef3c7">BACK TO TITLE (ESC)</button>';
+  $('challenge-qlabel').textContent = 'PRACTICE QUESTION';
+  $('challenge-stakes').innerHTML = 'Keys <span class="ok">A B C D</span> / <span class="ok">1-4</span> or Click &middot; Press <span class="ok">Esc</span> to return to Title';
+  renderChallengeUI();
+  $('challenge').classList.add('show');
+  $('p-close')?.addEventListener('click', closePracticeMode);
+}
+
+function closePracticeMode() {
+  practiceMode = false;
+  $('challenge').classList.remove('show');
+}
+
+function submitAnswer(choiceIdx) {
+  if (challengeLocked) return;
+  if (performance.now() < challengeReadyAt) return;
+  challengeLocked = true;
+
+  const q = activeQuestion;
+  const correct = choiceIdx === q.ans;
+  const btns = [...document.querySelectorAll('#challenge-choices .choice-btn')];
+  btns.forEach((b, i) => {
+    b.classList.remove('focused');
+    if (i === q.ans) b.classList.add('correct');
+    else if (i === choiceIdx && !correct) b.classList.add('wrong');
+  });
+
+  const fb = $('challenge-feedback');
+  fb.classList.add('show', correct ? 'saved' : 'retry');
+
+  if (practiceMode) {
+    if (correct) {
+      practiceStreak++;
+      sfxSaved();
+      $('challenge-fb-title').textContent = `★ CORRECT! STREAK: ${practiceStreak} ★`;
+      $('challenge-ref').textContent = `Scripture: ${q.ref}`;
+    } else {
+      practiceStreak = 0;
+      sfxWrong();
+      $('challenge-fb-title').textContent = `NOT QUITE — ANSWER: ${['A', 'B', 'C', 'D'][q.ans]} (${q.opts[q.ans]})`;
+      $('challenge-ref').textContent = `Scripture: ${q.ref}`;
+    }
+    const streakEl = $('p-streak');
+    if (streakEl) streakEl.textContent = String(practiceStreak);
+    setTimeout(() => {
+      if (!practiceMode) return;
+      challengeLocked = false;
+      challengeFocus = 0;
+      activeQuestion = nextQuestion();
+      renderChallengeUI();
+    }, 1350);
+    return;
+  }
+
+  // Active Gameplay Bible Challenge Result
+  subState = 'challengeResult';
+  if (correct) {
+    sfxSaved();
+    $('challenge-fb-title').textContent = '★ SAVED! PROGRESS PRESERVED! ★';
+    $('challenge-ref').textContent = `Scripture: ${q.ref} — Respawning at start...`;
+    subTimer = 1.45;
+    activeQuestion._wasCorrect = true;
+  } else {
+    sfxWrong();
+    $('challenge-fb-title').textContent = `TRY AGAIN! (Answer: ${['A', 'B', 'C', 'D'][q.ans]} — ${q.opts[q.ans]})`;
+    $('challenge-ref').textContent = `Scripture: ${q.ref} — Resetting round dots & restarting level...`;
+    subTimer = 2.0;
+    activeQuestion._wasCorrect = false;
+  }
+}
+
+function finishChallengeResult() {
+  $('challenge').classList.remove('show');
+  if (activeQuestion?._wasCorrect) {
+    // SAVED! Keep all dots, scrolls, score; respawn player & reset ghosts to pen
+    spawnEntities(true);
+    invulnTimer = 2.6;
+    spawnBurst(pac.x, pac.y, '#fef08a', 20);
+    spawnPopup(pac.x, pac.y - 0.5, 'SAVED!', '#4ade80');
+    subState = 'active';
+    saveRunState();
+    updateHud();
+  } else {
+    // TRY AGAIN! Reset round dots and restart level
+    score = roundStartScore;
+    loadRound(roundIndex, null);
+    saveRunState();
+  }
+}
+
+// =============================================================================
+// GHOST AI & PATHING
+// =============================================================================
+const DIRS = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
+
+function bfsNextDir(sx, sy, tx, ty) {
+  if (sx === tx && sy === ty) return { x: 0, y: 0 };
+  const vis = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+  const q = [];
+  vis[sy][sx] = true;
+  for (const d of DIRS) {
+    const nx = (sx + d.x + COLS) % COLS;
+    const ny = (sy + d.y + ROWS) % ROWS;
+    if (isGhostWalkable(nx, ny, false)) {
+      if (nx === tx && ny === ty) return d;
+      vis[ny][nx] = true;
+      q.push([nx, ny, d]);
+    }
+  }
+  while (q.length) {
+    const [cx, cy, firstDir] = q.shift();
+    for (const d of DIRS) {
+      const nx = (cx + d.x + COLS) % COLS;
+      const ny = (cy + d.y + ROWS) % ROWS;
+      if (!vis[ny][nx] && isGhostWalkable(nx, ny, false)) {
+        if (nx === tx && ny === ty) return firstDir;
+        vis[ny][nx] = true;
+        q.push([nx, ny, firstDir]);
+      }
+    }
+  }
+  return DIRS[0];
+}
+
+function getGhostTarget(g) {
+  if (globalMode === 'scatter') return g.spec.scatter;
+  const px = Math.round(pac.x), py = Math.round(pac.y);
+  const ai = g.spec.ai;
+  if (ai === 'chaser') return [px, py];
+  if (ai === 'ambush') {
+    return [
+      clamp(px + pac.facing.x * 4, 1, COLS - 2),
+      clamp(py + pac.facing.y * 4, 1, ROWS - 2),
+    ];
+  }
+  if (ai === 'flanker') {
+    const pride = ghosts[0];
+    const ax = px + pac.facing.x * 2, ay = py + pac.facing.y * 2;
+    return [
+      clamp(ax * 2 - Math.round(pride.x), 1, COLS - 2),
+      clamp(ay * 2 - Math.round(pride.y), 1, ROWS - 2),
+    ];
+  }
+  if (ai === 'shy') {
+    const dist = Math.hypot(g.x - pac.x, g.y - pac.y);
+    return dist > 6 ? [px, py] : g.spec.scatter;
+  }
+  if (ai === 'guard') {
+    // Targets nearest uneaten Holy Bible or Scroll to the player to cut them off!
+    let bestT = [px, py], bestD = 999;
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        if (items[y][x] === 'B' || items[y][x] === 'S') {
+          const d = Math.hypot(x - pac.x, y - pac.y);
+          if (d < bestD) { bestD = d; bestT = [x, y]; }
+        }
+      }
+    }
+    return bestD < 8 ? bestT : [px, py];
+  }
+  // Wrath: relentlessly flanks/chases player
+  return remainingItems < totalItems * 0.35
+    ? [px, py]
+    : [clamp(px - pac.facing.x * 2, 1, COLS - 2), clamp(py - pac.facing.y * 2, 1, ROWS - 2)];
+}
+
+function updateGhost(g, dt) {
+  const baseSpeed = Math.min(6.4, 4.45 + roundIndex * 0.32);
+
+  if (g.mode === 'pen') {
+    g.releaseTimer -= dt;
+    g.y = g.spec.slot[1] + Math.sin(elapsed * 5 + g.index) * 0.14;
+    if (g.releaseTimer <= 0) {
+      g.mode = 'exiting';
+    }
+    return;
+  }
+
+  if (g.mode === 'exiting') {
+    const sp = 3.8 * dt;
+    if (Math.abs(g.x - GATE_X) > 0.06) {
+      g.x += Math.sign(GATE_X - g.x) * Math.min(sp, Math.abs(GATE_X - g.x));
+      g.dir = { x: Math.sign(GATE_X - g.x), y: 0 };
+    } else {
+      g.x = GATE_X;
+      g.y -= sp;
+      g.dir = { x: 0, y: -1 };
+      if (g.y <= EXIT_Y) {
+        g.y = EXIT_Y;
+        g.mode = 'active';
+        g.dir = { x: g.index % 2 === 0 ? -1 : 1, y: 0 };
+        g.lastTileX = -1; g.lastTileY = -1;
+      }
+    }
+    return;
+  }
+
+  if (g.mode === 'entering') {
+    const sp = 6.5 * dt;
+    g.x = GATE_X;
+    g.y += sp;
+    g.dir = { x: 0, y: 1 };
+    if (g.y >= PEN_Y) {
+      g.y = g.spec.slot[1];
+      g.x = g.spec.slot[0];
+      g.mode = 'pen';
+      g.frightened = false;
+      g.releaseTimer = 1.6;
+    }
+    return;
+  }
+
+  // Active or Eaten maze movement
+  let speed = baseSpeed;
+  if (g.mode === 'eaten') speed = 9.5;
+  else if (g.frightened) speed = 2.85;
+  else if (g.spec.ai === 'wrath' && remainingItems < totalItems * 0.35) speed = baseSpeed * 1.13;
+
+  const step = speed * dt;
+  const cx = Math.round(g.x), cy = Math.round(g.y);
+  const nearCenter = Math.abs(g.x - cx) < 0.12 && Math.abs(g.y - cy) < 0.12;
+
+  if (g.mode === 'eaten' && cx === GATE_X && cy === EXIT_Y && nearCenter) {
+    g.x = GATE_X; g.y = EXIT_Y;
+    g.mode = 'entering';
+    return;
+  }
+
+  if (nearCenter && (cx !== g.lastTileX || cy !== g.lastTileY)) {
+    g.lastTileX = cx;
+    g.lastTileY = cy;
+    g.x = cx; g.y = cy;
+
+    if (g.mode === 'eaten') {
+      g.dir = bfsNextDir(cx, cy, GATE_X, EXIT_Y);
+    } else {
+      const valid = DIRS.filter(d => {
+        if (d.x === -g.dir.x && d.y === -g.dir.y) return false;
+        return isGhostWalkable(cx + d.x, cy + d.y, false);
+      });
+      const choices = valid.length ? valid : DIRS.filter(d => isGhostWalkable(cx + d.x, cy + d.y, false));
+      if (choices.length) {
+        if (g.frightened) {
+          g.dir = choices[Math.floor(random() * choices.length)];
+        } else {
+          const [tx, ty] = getGhostTarget(g);
+          let bestDir = choices[0], bestDist = Infinity;
+          for (const d of choices) {
+            const nx = (cx + d.x + COLS) % COLS;
+            const ny = (cy + d.y + ROWS) % ROWS;
+            const dist = (nx - tx) ** 2 + (ny - ty) ** 2;
+            if (dist < bestDist) { bestDist = dist; bestDir = d; }
+          }
+          g.dir = bestDir;
+        }
+      }
+    }
+  }
+
+  // Advance with wall safety
+  const nx = g.x + g.dir.x * step;
+  const ny = g.y + g.dir.y * step;
+  const aheadX = Math.round(nx + g.dir.x * 0.45);
+  const aheadY = Math.round(ny + g.dir.y * 0.45);
+  if (isGhostWalkable(aheadX, aheadY, false)) {
+    g.x = nx; g.y = ny;
+  } else {
+    g.x = cx; g.y = cy;
+    g.lastTileX = -1; g.lastTileY = -1;
+  }
+
+  // Tunnel wrap-around (horizontal & vertical)
+  if (g.x < -0.5) { g.x += COLS; g.lastTileX = -1; }
+  else if (g.x >= COLS - 0.5) { g.x -= COLS; g.lastTileX = -1; }
+  if (g.y < -0.5) { g.y += ROWS; g.lastTileY = -1; }
+  else if (g.y >= ROWS - 0.5) { g.y -= ROWS; g.lastTileY = -1; }
+}
+
+// =============================================================================
+// PLAYER MOVEMENT & ITEM COLLECTION
+// =============================================================================
+function updatePlayer(dt) {
+  if (isHeld('left'))  pac.nextDir = { x: -1, y: 0 };
+  else if (isHeld('right')) pac.nextDir = { x: 1, y: 0 };
+  else if (isHeld('up'))    pac.nextDir = { x: 0, y: -1 };
+  else if (isHeld('down'))  pac.nextDir = { x: 0, y: 1 };
+
+  const speed = Math.min(6.9, 5.75 + roundIndex * 0.2);
+  const step = speed * dt;
+
+  // Immediate 180° reversal allowed anywhere
+  if (pac.nextDir.x === -pac.dir.x && pac.nextDir.y === -pac.dir.y && (pac.dir.x !== 0 || pac.dir.y !== 0)) {
+    pac.dir = { ...pac.nextDir };
+    pac.facing = { ...pac.dir };
+  }
+
+  // Snap-assisted smooth corner turning near tile center
+  const cx = Math.round(pac.x), cy = Math.round(pac.y);
+  const dxC = Math.abs(pac.x - cx), dyC = Math.abs(pac.y - cy);
+  if ((pac.nextDir.x !== pac.dir.x || pac.nextDir.y !== pac.dir.y) && dxC < 0.22 && dyC < 0.22) {
+    if (isPlayerWalkable(cx + pac.nextDir.x, cy + pac.nextDir.y)) {
+      pac.x = cx;
+      pac.y = cy;
+      pac.dir = { ...pac.nextDir };
+      pac.facing = { ...pac.dir };
+    }
+  }
+
+  // Move along current direction
+  if (pac.dir.x !== 0 || pac.dir.y !== 0) {
+    const nx = pac.x + pac.dir.x * step;
+    const ny = pac.y + pac.dir.y * step;
+    const lookX = Math.round(nx + pac.dir.x * 0.45);
+    const lookY = Math.round(ny + pac.dir.y * 0.45);
+    if (isPlayerWalkable(lookX, lookY)) {
+      pac.x = nx;
+      pac.y = ny;
+      pac.mouth += dt * 19;
+    } else {
+      pac.x = cx;
+      pac.y = cy;
+    }
+  }
+
+  // Tunnel wrap-around (horizontal & vertical)
+  if (pac.x < -0.5) pac.x += COLS;
+  else if (pac.x >= COLS - 0.5) pac.x -= COLS;
+  if (pac.y < -0.5) pac.y += ROWS;
+  else if (pac.y >= ROWS - 0.5) pac.y -= ROWS;
+
+  // Collect Manna, Scrolls, and Corner Holy Bibles
+  const tx = ((Math.round(pac.x) % COLS) + COLS) % COLS;
+  const ty = ((Math.round(pac.y) % ROWS) + ROWS) % ROWS;
+  const item = items[ty][tx];
+  if (item) {
+    items[ty][tx] = '';
+    remainingItems--;
+    dotsSinceSave++;
+    if (item === '.') {
+      score += 10;
+      sfxManna();
+      spawnBurst(tx, ty, '#fde047', 4);
+    } else if (item === 'S') {
+      score += 50;
+      scrollsCollected++;
+      sfxScroll();
+      spawnBurst(tx, ty, '#fef3c7', 12);
+      spawnPopup(tx, ty, '+50 SCROLL', '#fde68a');
+    } else if (item === 'B') {
+      score += 100;
+      powerTimer = POWER_DURATION;
+      ghostCombo = 0;
+      shake = 0.25;
+      sfxBible();
+      spawnBurst(tx, ty, '#fef08a', 22);
+      spawnPopup(tx, ty, 'HOLY BIBLE!', '#fef08a');
+      for (const g of ghosts) {
+        if (g.mode !== 'eaten') {
+          g.frightened = true;
+          if (g.mode === 'active') {
+            g.dir = { x: -g.dir.x, y: -g.dir.y };
+            g.lastTileX = -1; g.lastTileY = -1;
+          }
+        }
+      }
+    }
+    checkHighScore();
+    updateHud();
+    if (dotsSinceSave >= 5 || item === 'B' || item === 'S') {
+      dotsSinceSave = 0;
+      saveRunState();
+    }
+
+    // Check Round Clear!
+    if (remainingItems <= 0) {
+      const roundBonus = 500 + roundIndex * 250;
+      score += roundBonus;
+      roundStartScore = score;
+      checkHighScore();
+      sfxRoundClear();
+      subState = 'roundClear';
+      subTimer = 2.6;
+      const nextMap = MAPS[(roundIndex + 1) % MAPS.length];
+      showBanner(`★ ROUND ${roundIndex + 1} CLEARED! ★`, `+${roundBonus} BONUS · NEXT: ${nextMap.name}`);
+      saveRunState();
+    }
+  }
+}
+
+// =============================================================================
+// FRAME HOOKS: build, resized, reset, screenInput, update, draw
+// =============================================================================
+function build() {
+  const syncMuteBtn = () => {
+    const btn = $('mute-btn');
+    if (!btn) return;
+    btn.textContent = _muted ? '🔇' : '🔊';
+    btn.setAttribute('aria-pressed', String(_muted));
+  };
+  syncMuteBtn();
+
+  $('mute-btn').addEventListener('click', () => {
+    _muted = !_muted;
+    saved.set('muted', _muted);
+    syncMuteBtn();
+  });
+  $('pause-btn').addEventListener('click', () => {
+    if (state === 'playing') show('paused');
+    else if (state === 'paused') show('playing');
+  });
+  $('btn-resume').addEventListener('click', () => {
+    if (state === 'paused') show('playing');
+  });
+  $('btn-again').addEventListener('click', () => {
+    pendingStartRound = 0;
+    pendingRestore = null;
+    clearRunState();
+    startRound();
+  });
+
+  // On-screen touch D-pad + swipe gestures on canvas
+  const dirMap = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
+  for (const btn of document.querySelectorAll('#touch-pad .touch-btn')) {
+    btn.addEventListener('pointerdown', event => {
+      event.preventDefault();
+      _unlockSound();
+      const d = dirMap[btn.dataset.dir];
+      if (d) pac.nextDir = { x: d.x, y: d.y };
+    });
+  }
+  let touchStart = null;
+  boardCanvas.addEventListener('touchstart', event => {
+    if (event.touches.length !== 1) return;
+    const t = event.touches[0];
+    touchStart = { x: t.clientX, y: t.clientY };
+    _unlockSound();
+  }, { passive: true });
+  boardCanvas.addEventListener('touchmove', event => {
+    if (!touchStart || event.touches.length !== 1) return;
+    const t = event.touches[0];
+    const dx = t.clientX - touchStart.x, dy = t.clientY - touchStart.y;
+    if (Math.hypot(dx, dy) < 18) return;
+    if (Math.abs(dx) > Math.abs(dy)) pac.nextDir = { x: dx > 0 ? 1 : -1, y: 0 };
+    else pac.nextDir = { x: 0, y: dy > 0 ? 1 : -1 };
+    touchStart = { x: t.clientX, y: t.clientY };
+  }, { passive: true });
+  boardCanvas.addEventListener('touchend', () => { touchStart = null; }, { passive: true });
+
+  // Wire up Title Screen Buttons & Choice Buttons once
+  $('btn-start').addEventListener('click', () => {
+    pendingStartRound = 0;
+    pendingRestore = null;
+    clearRunState();
+    startRound();
+  });
+  $('btn-continue').addEventListener('click', () => {
+    const st = FIXED_SEED ? null : saved.get('state', null);
+    if (st) {
+      pendingRestore = st;
+      startRound();
+    }
+  });
+  $('btn-rounds').addEventListener('click', () => {
+    $('round-picker').classList.toggle('show');
+  });
+  $('btn-practice').addEventListener('click', () => {
+    openPracticeMode();
+  });
+  for (const btn of document.querySelectorAll('.map-btn')) {
+    btn.addEventListener('click', () => {
+      pendingStartRound = Number(btn.dataset.round);
+      pendingRestore = null;
+      $('round-picker').classList.remove('show');
+      clearRunState();
+      startRound();
+    });
+  }
+  for (const btn of document.querySelectorAll('#challenge-choices .choice-btn')) {
+    btn.addEventListener('click', () => submitAnswer(Number(btn.dataset.choice)));
+  }
+
+  // Dedicated keyboard listener for Bible Challenge & Trivia Practice (never blocks Esc/P/Q/M)
+  addEventListener('keydown', event => {
+    const inChallenge = (state === 'playing' && subState === 'challenge') || (state === 'title' && practiceMode);
+    if (!inChallenge) return;
+    if (event.code === 'Escape' && practiceMode) {
+      closePracticeMode();
+      return;
+    }
+    if (['Escape', 'KeyP', 'KeyQ', 'KeyM'].includes(event.code)) return;
+
+    const letterMap = { KeyA: 0, KeyB: 1, KeyC: 2, KeyD: 3, Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3 };
+    if (event.code in letterMap) {
+      event.preventDefault();
+      submitAnswer(letterMap[event.code]);
+      return;
+    }
+    if (['ArrowRight', 'ArrowDown'].includes(event.code)) {
+      event.preventDefault();
+      challengeFocus = (challengeFocus + (event.code === 'ArrowDown' ? 2 : 1)) % 4;
+      renderChallengeUI();
+    } else if (['ArrowLeft', 'ArrowUp'].includes(event.code)) {
+      event.preventDefault();
+      challengeFocus = (challengeFocus + (event.code === 'ArrowUp' ? 2 : 3)) % 4;
+      renderChallengeUI();
+    } else if (event.code === 'Enter' || event.code === 'Space') {
+      event.preventDefault();
+      submitAnswer(challengeFocus);
+    }
+  });
+
+  updateContinueButton();
+}
+
+function screenInput(code) {
+  // Keep Practice Mode keys from accidentally starting a round
+  if (practiceMode) return true;
+  if (code === 'Digit1') { pendingStartRound = 0; pendingRestore = null; startRound(); return true; }
+  if (code === 'Digit2') { pendingStartRound = 1; pendingRestore = null; startRound(); return true; }
+  if (code === 'Digit3') { pendingStartRound = 2; pendingRestore = null; startRound(); return true; }
+  if (code === 'Digit4') { pendingStartRound = 3; pendingRestore = null; startRound(); return true; }
+  return false;
+}
+
+function reset() {
+  practiceMode = false;
+  $('challenge').classList.remove('show');
+  $('round-picker').classList.remove('show');
+  hideBanner();
+
+  if (pendingRestore) {
+    const st = pendingRestore;
+    pendingRestore = null;
+    score = st.score ?? 0;
+    roundStartScore = st.roundStartScore ?? score;
+    loadRound(st.roundIndex ?? 0, st.items);
+  } else {
+    score = 0;
+    roundStartScore = 0;
+    loadRound(pendingStartRound, null);
+    pendingStartRound = 0;
+  }
+  saveRunState();
+}
+
+function update(dt) {
+  if (subState === 'challenge') return;
+
+  if (subState === 'challengeResult') {
+    subTimer -= dt;
+    if (subTimer <= 0) finishChallengeResult();
+    return;
+  }
+
+  if (subState === 'ready') {
+    subTimer -= dt;
+    if (subTimer <= 0) {
+      hideBanner();
+      subState = 'active';
+    }
+    return;
+  }
+
+  if (subState === 'roundClear') {
+    subTimer -= dt;
+    if (subTimer <= 0) {
+      hideBanner();
+      roundStartScore = score;
+      loadRound(roundIndex + 1, null);
+      saveRunState();
+    }
+    return;
+  }
+
+  if (hitStop > 0) {
+    hitStop -= dt;
+    return;
+  }
+
+  // Power pellet countdown (8 seconds)
+  if (powerTimer > 0) {
+    powerTimer = Math.max(0, powerTimer - dt);
+    if (powerTimer <= 0) {
+      for (const g of ghosts) g.frightened = false;
+      ghostCombo = 0;
+    }
+    updateHud();
+  }
+
+  // Scatter / Chase wave cycle (pauses while power pellet is active)
+  if (powerTimer <= 0) {
+    modeTimer += dt;
+    if (modeTimer >= WAVES[waveIndex][1] && waveIndex < WAVES.length - 1) {
+      modeTimer = 0;
+      waveIndex++;
+      const nextMode = WAVES[waveIndex][0];
+      if (nextMode !== globalMode) {
+        globalMode = nextMode;
+        for (const g of ghosts) {
+          if (g.mode === 'active' && !g.frightened) {
+            g.dir = { x: -g.dir.x, y: -g.dir.y };
+            g.lastTileX = -1; g.lastTileY = -1;
+          }
+        }
+      }
+    }
+  }
+
+  if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
+
+  updatePlayer(dt);
+  if (subState !== 'active') return;
+
+  for (const g of ghosts) updateGhost(g, dt);
+
+  // Ghost-Player Collisions
+  for (const g of ghosts) {
+    if (g.mode !== 'active') continue;
+    const dist = Math.hypot(g.x - pac.x, g.y - pac.y);
+    if (dist < 0.62) {
+      if (g.frightened) {
+        g.mode = 'eaten';
+        g.frightened = false;
+        g.lastTileX = -1; g.lastTileY = -1;
+        ghostCombo++;
+        const pts = 200 * (2 ** (ghostCombo - 1));
+        score += pts;
+        checkHighScore();
+        hitStop = 0.08;
+        shake = 0.22;
+        sfxEatGhost();
+        spawnBurst(g.x, g.y, g.spec.color, 18);
+        spawnPopup(g.x, g.y, `+${pts}`, '#7dd3fc');
+        updateHud();
+      } else if (invulnTimer <= 0) {
+        triggerBibleChallenge(g);
+        return;
+      }
+    }
+  }
+}
+
+function draw(dt) {
+  if (state !== 'paused') elapsed += dt;
+
+  // Hide Bible Challenge modal cleanly if paused, re-show when resumed
+  const shouldShowChallenge = (state === 'playing' && (subState === 'challenge' || subState === 'challengeResult')) || (state === 'title' && practiceMode);
+  $('challenge').classList.toggle('show', shouldShowChallenge);
+  if (state === 'paused') hideBanner();
+  else if (state === 'playing' && (subState === 'ready' || subState === 'roundClear')) $('banner').classList.add('show');
+  else hideBanner();
+
+  // Animate particles & popups
+  if (state !== 'paused') {
+    for (const p of particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
+    particles = particles.filter(p => p.life > 0);
+    for (const pop of popups) { pop.y -= 24 * dt; pop.life -= dt; }
+    popups = popups.filter(pop => pop.life > 0);
+  }
+
+  // Draw complete crisp 2D retro arcade frame directly onto the canvas
+  ctx.drawImage(staticCanvas, 0, 0);
+  drawAnimatedSeaWalls(elapsed);
+  drawTorches(elapsed);
+  drawCollectibles(elapsed);
+  drawBiblePacMan(elapsed);
+  for (const g of ghosts) drawGhost(g, elapsed);
+  drawParticlesAndPopups();
+}
+
+// =============================================================================
+// THE FRAME, PART TWO: screens, rounds and the loop.
+// =============================================================================
+$('best').textContent = best === null ? '—' : formatScore(best);
+
+function show(next) {
+  state = next;
+  document.body.classList.toggle('is-playing', next === 'playing');
+  for (const id of ['title', 'paused', 'over', 'help']) $(id).classList.toggle('show', id === next || (id === 'over' && next === 'won'));
+}
+
+function startRound() {
+  reset();
+  _stepPressed.clear();
+  show('playing');
+  sound(440, 0.12, 'square', 880);
+}
+
+function endRound(won, { title, detail } = {}) {
+  if (state !== 'playing') return;
+  const isBest = BEST_IS === 'lower' ? won && (best === null || score < best) : score > (best ?? 0);
+  if (isBest) { best = score; saved.set('best', best); $('best').textContent = formatScore(best); }
+  $('over-title').textContent = title ?? (won ? 'YOU WIN' : 'GAME OVER');
+  $('over-detail').textContent = detail ?? `Score ${formatScore(score)}`;
+  $('over-best').textContent = isBest ? 'New best!' : '';
+  show(won ? 'won' : 'over');
+}
+
+// The loop: keys → fixed-step simulation → draw. Game rules never run in draw.
+const STEP = 1 / 120;
+let _accumulator = 0;
+let _lastTime = performance.now();
+
+function frame(now) {
+  const dt = Math.min(Math.max(0, (now - _lastTime) / 1000), 0.1);
+  _lastTime = now;
+
+  if (wasPressed('mute')) {
+    _muted = !_muted;
+    saved.set('muted', _muted);
+    const btn = $('mute-btn');
+    if (btn) { btn.textContent = _muted ? '🔇' : '🔊'; btn.setAttribute('aria-pressed', String(_muted)); }
+  }
+  if (state === 'help') {
+    if (_pressed.size) show(_helpFrom);
+  } else if (wasPressed('help') && state !== 'playing') {
+    _helpFrom = state;
+    show('help');
+  } else if (state === 'title' || state === 'over' || state === 'won') {
+    const kept = typeof screenInput === 'function' && [..._pressed].some(code => screenInput(code));
+    if (!kept && wasPressed('action')) startRound();
+  } else if (state === 'paused') {
+    if (wasPressed('pause')) show('playing');
+    else if (wasPressed('leave')) location.href = '../arcade.html';
+  } else if (wasPressed('pause')) {
+    show('paused');
+  } else {
+    _accumulator += dt;
+    for (let steps = 0; _accumulator >= STEP && steps < 12 && state === 'playing'; steps++) {
+      _inStep = true;
+      update(STEP);
+      _inStep = false;
+      _stepPressed.clear();
+      _accumulator -= STEP;
+    }
+  }
+  if (state !== 'playing') { _accumulator = 0; _stepPressed.clear(); }
+  _pressed.clear();
+
+  if (typeof draw === 'function') draw(dt, _accumulator / STEP);
+  $('score').textContent = formatScore(score);
+  shake = Math.max(0, shake - dt);
+  if (shake > 0 && !(reducedMotion && reducedMotion.matches)) {
+    const sx = ((Math.random() - 0.5) * shake * 18).toFixed(1);
+    const sy = ((Math.random() - 0.5) * shake * 18).toFixed(1);
+    boardCanvas.style.transform = `translate(${sx}px, ${sy}px)`;
+  } else if (boardCanvas.style.transform) {
+    boardCanvas.style.transform = '';
+  }
+  requestAnimationFrame(frame);
+}
+
+window.__biblePacman = {
+  getState: () => ({ state, subState, score, best, roundIndex, remainingItems, totalItems, triviaCount: TRIVIA_BANK.length, mapCount: MAPS.length, ghostCount: GHOST_SPECS.length }),
+};
+
+build();
+reset();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
