@@ -3,43 +3,111 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Ark: Deluge Navigator — Awanacade</title>
+<title>Ark: Deluge Navigator 3D — Awanacade</title>
 <script>
 try{const k='__storage_test__';localStorage.setItem(k,k);localStorage.removeItem(k)}catch(e){const data={};Object.defineProperty(window,'localStorage',{value:{setItem:(k,v)=>data[k]=String(v),getItem:k=>Object.prototype.hasOwnProperty.call(data,k)?data[k]:null,removeItem:k=>delete data[k],clear:()=>Object.keys(data).forEach(k=>delete data[k])}})}
 </script>
+<script src="../js/three.min.js"></script>
 <style>
-:root{color-scheme:dark;--cyan:#67e8f9;--gold:#fde68a;--panel:rgba(3,12,28,.82)}
+:root{color-scheme:dark;--cyan:#67e8f9;--gold:#fde68a;--panel:rgba(3,12,28,.86)}
 *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
 html,body{width:100%;height:100%;overflow:hidden;background:#020617;color:#f8fafc;font-family:"Courier New",monospace;touch-action:none}
 body{display:grid;place-items:center;padding:4px}
-#game-container{position:relative;width:min(calc(100vw - 8px),calc((100dvh - 8px)*16/9),1280px);height:auto;max-height:calc(100dvh - 8px);aspect-ratio:16 / 9;overflow:hidden;border:2px solid #38bdf8;border-radius:12px;background:#061329;box-shadow:0 0 36px #0ea5e966}
+#game-container{position:relative;width:min(calc(100vw - 8px),calc((100dvh - 8px)*16/9),1280px);height:auto;max-height:calc(100dvh - 8px);aspect-ratio:16 / 9;overflow:hidden;border:2px solid #38bdf8;border-radius:12px;background:#061329;box-shadow:0 0 38px #0ea5e966}
 canvas{display:block;width:100%;height:100%;background:#061329}
 .topbar{position:absolute;z-index:12;top:10px;left:10px;right:10px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;pointer-events:none}
 .menu,.icon-btn{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:7px 11px;border:2px solid #67e8f9;border-radius:8px;background:rgba(3,12,28,.88);color:#cffafe;text-decoration:none;font:700 clamp(10px,1.25vw,14px)/1 "Courier New",monospace;text-shadow:1px 2px #000;box-shadow:0 0 12px #0891b255}
 .top-actions{display:flex;gap:7px}.icon-btn{cursor:pointer;min-width:42px}
-.hud{position:absolute;z-index:10;top:60px;left:12px;right:12px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;pointer-events:none;font-weight:900;font-size:clamp(11px,1.4vw,18px);text-shadow:2px 2px #000,0 0 7px #000}
-.hud>div{padding:5px 8px;border-radius:6px;background:linear-gradient(90deg,rgba(2,6,23,.7),rgba(2,6,23,.2))}.hud-center{text-align:center;color:#a7f3d0}.hud-right{text-align:right;color:#fde047}
-.status{position:absolute;z-index:11;top:103px;left:50%;transform:translateX(-50%);padding:5px 12px;border-radius:20px;background:rgba(2,6,23,.65);color:#bae6fd;font-weight:bold;font-size:clamp(10px,1.1vw,14px);white-space:nowrap;pointer-events:none}
-.overlay{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,1.5vh,16px);padding:clamp(18px,4vw,42px);text-align:center;background:linear-gradient(rgba(2,6,23,.88),rgba(3,15,35,.94));backdrop-filter:blur(4px);overflow:auto}.overlay.hidden{display:none}
-h1{font-size:clamp(23px,4.1vw,52px);line-height:1.05;color:#7dd3fc;text-shadow:0 0 20px #0ea5e9}.subtitle{font-size:clamp(11px,1.5vw,18px);color:#cbd5e1}.verse{max-width:760px;padding:clamp(9px,1.5vw,16px);border:1px solid #38bdf866;border-radius:10px;background:#1e293b99;font-size:clamp(11px,1.3vw,16px);line-height:1.4}.btn{padding:clamp(10px,1.4vw,15px) clamp(18px,3vw,34px);border:2px solid #67e8f9;border-radius:10px;background:linear-gradient(135deg,#0284c7,#075985);color:white;font:900 clamp(13px,1.6vw,19px) "Courier New",monospace;cursor:pointer;box-shadow:0 0 18px #0ea5e980}.controls-copy{font-size:clamp(10px,1.1vw,14px);color:#94a3b8}
+.icon-btn:hover,.menu:hover{border-color:#fde68a;color:#fff}
+.hud{position:absolute;z-index:10;top:58px;left:12px;right:12px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;pointer-events:none;font-weight:900;font-size:clamp(11px,1.4vw,18px);text-shadow:2px 2px #000,0 0 7px #000}
+.hud>div{padding:5px 10px;border-radius:6px;background:linear-gradient(90deg,rgba(2,6,23,.72),rgba(2,6,23,.25))}
+.hud-center{text-align:center;color:#a7f3d0}.hud-right{text-align:right;color:#fde047}
+.progress-wrap{position:absolute;z-index:11;top:98px;left:50%;transform:translateX(-50%);width:min(360px,54vw);display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
+.status{padding:4px 12px;border-radius:20px;background:rgba(2,6,23,.72);border:1px solid rgba(103,232,249,.3);color:#bae6fd;font-weight:bold;font-size:clamp(10px,1.1vw,13px);white-space:nowrap}
+.wave-bar{width:100%;height:7px;border-radius:999px;background:rgba(15,23,42,.8);border:1px solid rgba(56,189,248,.4);overflow:hidden}
+.wave-fill{height:100%;width:0%;background:linear-gradient(90deg,#38bdf8,#34d399,#fde047);transition:width .12s linear}
+.callout{position:absolute;z-index:13;top:145px;left:50%;transform:translateX(-50%);font-size:clamp(15px,2.2vw,24px);font-weight:900;letter-spacing:1px;color:#fde68a;text-shadow:0 0 14px #000,0 0 16px currentColor;pointer-events:none;opacity:0;transition:opacity .15s;white-space:nowrap}
+.callout.show{opacity:1}
+.overlay{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,1.5vh,15px);padding:clamp(18px,4vw,40px);text-align:center;background:linear-gradient(rgba(2,6,23,.84),rgba(3,15,35,.92));backdrop-filter:blur(4px);overflow:auto}.overlay.hidden{display:none}
+h1{font-size:clamp(22px,4vw,48px);line-height:1.05;color:#7dd3fc;text-shadow:0 0 22px #0ea5e9}.subtitle{font-size:clamp(11px,1.45vw,17px);color:#cbd5e1}
+.verse{max-width:740px;padding:clamp(9px,1.5vw,16px);border:1px solid #38bdf866;border-radius:10px;background:#1e293b99;font-size:clamp(11px,1.25vw,15px);line-height:1.42}
+.btn{padding:clamp(10px,1.4vw,15px) clamp(18px,3vw,34px);border:2px solid #67e8f9;border-radius:10px;background:linear-gradient(135deg,#0284c7,#075985);color:white;font:900 clamp(13px,1.6vw,19px) "Courier New",monospace;cursor:pointer;box-shadow:0 0 20px #0ea5e980}
+.btn:hover{transform:translateY(-1px);box-shadow:0 0 28px #38bdf8aa}
+.controls-copy{font-size:clamp(10px,1.1vw,14px);color:#94a3b8}
 .touch-controls{position:absolute;z-index:15;left:14px;right:14px;bottom:max(12px,env(safe-area-inset-bottom));display:none;justify-content:space-between;pointer-events:none}.touch-group{display:flex;gap:10px}.touch-btn{pointer-events:auto;width:clamp(54px,11vw,76px);height:clamp(54px,11vw,76px);border:2px solid #67e8f9aa;border-radius:50%;background:#07182dcc;color:#cffafe;font-size:clamp(20px,5vw,32px);font-weight:bold;box-shadow:0 3px 18px #000}.touch-btn.active{background:#67e8f9;color:#082f49;transform:scale(.96)}
-@media (pointer:coarse),(max-width:700px){.touch-controls{display:flex}.hud{top:54px;grid-template-columns:1fr 1fr;font-size:clamp(10px,2.7vw,14px)}.hud-center{display:none}.status{top:88px}.menu{max-width:42vw;overflow:hidden;white-space:nowrap}.topbar{top:6px}.top-actions{gap:4px}.icon-btn{min-height:36px;min-width:37px;padding:5px}.overlay{justify-content:flex-start;padding-top:10vh}}
-@media (max-height:480px){.hud{top:50px}.status{display:none}.touch-controls{bottom:7px}.overlay{gap:6px;padding:34px 20px 8px}.verse{line-height:1.2}}
+@media (pointer:coarse),(max-width:700px){.touch-controls{display:flex}.hud{top:52px;grid-template-columns:1fr 1fr;font-size:clamp(10px,2.7vw,14px)}.hud-center{display:none}.progress-wrap{top:84px}.menu{max-width:42vw;overflow:hidden;white-space:nowrap}.topbar{top:6px}.top-actions{gap:4px}.icon-btn{min-height:36px;min-width:37px;padding:5px}.overlay{justify-content:flex-start;padding-top:9vh}}
+@media (max-height:480px){.hud{top:48px}.progress-wrap{display:none}.touch-controls{bottom:7px}.overlay{gap:6px;padding:34px 20px 8px}.verse{line-height:1.2}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div id="game-container">
-<canvas id="gameCanvas" width="1280" height="720" tabindex="0" aria-label="Ark Deluge Navigator game area"></canvas>
-<div class="topbar"><a class="menu" href="../index.html">⬅ ARCADE MENU</a><div class="top-actions"><button class="icon-btn" id="btnPause" aria-label="Pause game">Ⅱ</button><button class="icon-btn" id="btnFullscreen" aria-label="Fullscreen">⛶</button></div></div>
-<div class="hud" id="hud"><div id="hudHearts">❤️❤️❤️❤️❤️</div><div class="hud-center" id="hudHarmony">🕊 PEACE 100%</div><div class="hud-right" id="hudScore">SCORE 0</div></div>
-<div class="status" id="status">CALM WATER • WAVE 1</div>
-<div class="touch-controls" id="touchControls"><div class="touch-group"><button class="touch-btn" id="btnLeft" aria-label="Steer left">◀</button><button class="touch-btn" id="btnRight" aria-label="Steer right">▶</button></div><div class="touch-group"><button class="touch-btn" id="btnShield" aria-label="Use pitch shield">🛡</button><button class="touch-btn" id="btnSpeed" aria-label="Gentle surge">▲</button></div></div>
-<div class="overlay" id="startModal"><h1>🌊 ARK: DELUGE NAVIGATOR</h1><div class="subtitle">A GENTLER VOYAGE OF FAITH • GENESIS 6–8</div><div class="verse"><strong>Genesis 6:9 (ESV)</strong><br><em>“Noah was a righteous man, blameless in his generation. Noah walked with God.”</em><br><br>Guide this storybook Ark through the fictionalized flood voyage. Hazards glow before they arrive. Rescue animals and doves, and use pitch shields when the water gets rough.</div><button class="btn" id="btnStart">▶ LAUNCH ARK VOYAGE</button><div class="controls-copy">A/D or ←/→ steer • W/↑ gentle surge • SPACE shield • P pause</div></div>
-<div class="overlay hidden" id="pauseModal"><h1>VOYAGE PAUSED</h1><div class="verse">The storm, animals, and every game clock are resting.</div><button class="btn" id="btnResume">▶ RESUME</button></div>
-<div class="overlay hidden" id="gameOverModal"><h1 style="color:#fda4af">HULL NEEDS REPAIR</h1><div class="subtitle">Rest, regroup, and set sail again.</div><div class="verse" id="finalStats"></div><button class="btn" id="btnRestart">↻ TRY AGAIN</button></div>
-<div class="overlay hidden" id="checkpointModal"><h1 style="color:#6ee7b7">🌈 HORIZON REACHED!</h1><div class="subtitle">The waters soften and a dove returns with a leaf.</div><div class="verse"><strong>Hebrews 11:7</strong><br><em>“By faith Noah ... constructed an ark for the saving of his household.”</em></div><button class="btn" id="btnNext">SAIL ON ▶</button></div>
+<canvas id="gameCanvas" tabindex="0" aria-label="Ark Deluge Navigator 3D game area"></canvas>
+<div class="topbar">
+  <a class="menu" href="../index.html">⬅ ARCADE MENU</a>
+  <div class="top-actions">
+    <button class="icon-btn" id="btnMute" aria-label="Toggle sound">🔊</button>
+    <button class="icon-btn" id="btnPause" aria-label="Pause game">Ⅱ</button>
+    <button class="icon-btn" id="btnFullscreen" aria-label="Fullscreen">⛶</button>
+  </div>
 </div>
+<div class="hud" id="hud">
+  <div id="hudHearts">❤️❤️❤️❤️❤️</div>
+  <div class="hud-center" id="hudHarmony">🕊 PEACE 100%</div>
+  <div class="hud-right" id="hudScore">SCORE 0</div>
+</div>
+<div class="progress-wrap">
+  <div class="status" id="status">CALM WATER • WAVE 1</div>
+  <div class="wave-bar"><div class="wave-fill" id="waveFill"></div></div>
+</div>
+<div class="callout" id="callout"></div>
+<div class="touch-controls" id="touchControls">
+  <div class="touch-group">
+    <button class="touch-btn" id="btnLeft" aria-label="Steer left">◀</button>
+    <button class="touch-btn" id="btnRight" aria-label="Steer right">▶</button>
+  </div>
+  <div class="touch-group">
+    <button class="touch-btn" id="btnShield" aria-label="Use pitch shield">🛡</button>
+    <button class="touch-btn" id="btnSpeed" aria-label="Gentle surge">▲</button>
+  </div>
+</div>
+
+<div class="overlay" id="startModal">
+  <h1>🌊 ARK: DELUGE NAVIGATOR 3D</h1>
+  <div class="subtitle">TRUE 3D STORMY VOYAGE • GENESIS 6–8</div>
+  <div class="verse">
+    <strong>Genesis 6:9 (ESV)</strong><br>
+    <em>“Noah was a righteous man, blameless in his generation. Noah walked with God.”</em><br><br>
+    Steer the 3D gopher-wood Ark across rolling floodwaters. Dodge logs, rocks, and whirlpools, rescue doves and animals, and raise your glowing pitch shield when the storm surges!
+  </div>
+  <button class="btn" id="btnStart">▶ LAUNCH 3D VOYAGE</button>
+  <div class="controls-copy" id="bestBanner">A/D or ←/→ steer • W/↑ surge speed • SPACE shield • P pause</div>
+</div>
+
+<div class="overlay hidden" id="pauseModal">
+  <h1>VOYAGE PAUSED</h1>
+  <div class="verse">The storm, animals, and every game clock are resting.</div>
+  <button class="btn" id="btnResume">▶ RESUME</button>
+</div>
+
+<div class="overlay hidden" id="gameOverModal">
+  <h1 style="color:#fda4af">HULL NEEDS REPAIR</h1>
+  <div class="subtitle">Rest, regroup, and set sail again.</div>
+  <div class="verse" id="finalStats"></div>
+  <button class="btn" id="btnRestart">↻ TRY AGAIN</button>
+</div>
+
+<div class="overlay hidden" id="checkpointModal">
+  <h1 style="color:#6ee7b7">🌈 HORIZON REACHED!</h1>
+  <div class="subtitle">The storm parts and a glowing rainbow arcs across the sky.</div>
+  <div class="verse">
+    <strong>Hebrews 11:7</strong><br>
+    <em>“By faith Noah ... constructed an ark for the saving of his household.”</em>
+  </div>
+  <button class="btn" id="btnNext">SAIL ON ▶</button>
+</div>
+</div>
+
 <script>
 /* ARK_MECHANICS_START */
 const ArkMechanics=(()=>{
@@ -54,46 +122,812 @@ const ArkMechanics=(()=>{
   return{TUNING,normalizeDelta,createBoat,stepBoat,applyCollision,obstacleInterval,hazardSpeed};
 })();
 /* ARK_MECHANICS_END */
-const canvas=document.getElementById('gameCanvas'),ctx=canvas.getContext('2d'),T=ArkMechanics.TUNING,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const $=id=>document.getElementById(id),keys={},ark=ArkMechanics.createBoat();
-let gameState='START',previousState='PLAYING',hearts=5,score=0,dovesRescued=0,distance=0,harmony=100,currentWave=1,waveTarget=520,invuln=0,shield=0,spawnClock=0,collectClock=0,worldClock=0,lastTime=0,accumulator=0,lightning={phase:'none',timer:6000,x:900},obstacles=[],collectibles=[],particles=[];
-const rain=Array.from({length:65},(_,i)=>({x:(i*197)%1280,y:(i*83)%720,len:10+(i%5)*4,speed:150+(i%7)*13}));
-const clouds=Array.from({length:9},(_,i)=>({x:i*190-100,y:110+(i%3)*35,size:70+(i%4)*18,speed:4+(i%3)*2}));
-let actx=null;
-function audio(type){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!actx)actx=new AC();if(actx.state==='suspended')actx.resume();const o=actx.createOscillator(),g=actx.createGain(),n=actx.currentTime;o.type=type==='hit'?'triangle':'sine';o.frequency.setValueAtTime(type==='collect'?520:type==='shield'?310:90,n);o.frequency.exponentialRampToValueAtTime(type==='collect'?820:type==='shield'?620:45,n+.25);g.gain.setValueAtTime(type==='hit'?.12:.07,n);g.gain.exponentialRampToValueAtTime(.001,n+.28);o.connect(g);g.connect(actx.destination);o.start();o.stop(n+.3)}catch(e){}}
-function resetBoat(){Object.assign(ark,ArkMechanics.createBoat())}
-function startGame(){gameState='PLAYING';hearts=5;score=0;dovesRescued=0;distance=0;harmony=100;currentWave=1;waveTarget=520;invuln=shield=spawnClock=collectClock=0;obstacles=[];collectibles=[];particles=[];resetBoat();lastTime=performance.now();accumulator=0;['startModal','gameOverModal','checkpointModal','pauseModal'].forEach(id=>$(id).classList.add('hidden'));canvas.focus();updateHUD();audio('collect')}
-function nextWave(){currentWave++;waveTarget+=560+currentWave*60;obstacles=[];collectibles=[];spawnClock=collectClock=0;gameState='PLAYING';$('checkpointModal').classList.add('hidden');lastTime=performance.now();canvas.focus()}
-function togglePause(){if(gameState==='PLAYING'){previousState='PLAYING';gameState='PAUSED';$('pauseModal').classList.remove('hidden')}else if(gameState==='PAUSED'){gameState=previousState;$('pauseModal').classList.add('hidden');lastTime=performance.now();canvas.focus()}}
-function gameOver(){gameState='GAMEOVER';$('finalStats').textContent=`Score ${score} • Animals rescued ${dovesRescued} • Distance ${Math.floor(distance)}m`;$('gameOverModal').classList.remove('hidden')}
-function shieldOn(){if(gameState==='PLAYING'&&shield<=0&&harmony>=15){shield=T.shieldMs;harmony=Math.max(0,harmony-15);audio('shield')}}
-function spawnObstacle(){const r=Math.random(),type=r<.5?'LOG':r<.78?'ROCK':'WHIRLPOOL',radius=type==='WHIRLPOOL'?38:type==='ROCK'?25:23;obstacles.push({type,x:95+Math.random()*1090,y:-70,radius,vx:(Math.random()-.5)*18,vy:ArkMechanics.hazardSpeed(currentWave,Math.random()),angle:Math.random()*6.28,rot:(Math.random()-.5)*.7,warning:T.warningMs})}
-function spawnCollectible(){const a=['DOVE','PITCH','ANIMAL'],type=a[Math.floor(Math.random()*a.length)];collectibles.push({type,x:105+Math.random()*1070,y:-35,vy:72,bob:Math.random()*6.28})}
-function sparks(x,y,color,count=9){if(reduced)return;for(let i=0;i<count;i++)particles.push({x,y,vx:(Math.random()-.5)*150,vy:(Math.random()-.5)*150,life:500,color})}
-function hitObstacle(o,index){if(o.warning>0)return;if(shield>0){obstacles.splice(index,1);score+=40;sparks(o.x,o.y,'#67e8f9');audio('collect');return}if(invuln<=0){hearts--;invuln=T.invulnerabilityMs;harmony=Math.max(0,harmony-18);ArkMechanics.applyCollision(ark,ark.x<o.x?-1:1);obstacles.splice(index,1);sparks(ark.x,ark.y,'#fda4af',14);audio('hit');if(hearts<=0)gameOver()}}
-function update(ms){const dt=ArkMechanics.normalizeDelta(ms),s=dt/1000;worldClock+=dt;distance+=s*T.progressSpeed;score+=s*6;clouds.forEach(c=>{if(!reduced){c.x+=c.speed*s;if(c.x-c.size>1330)c.x=-c.size}});ArkMechanics.stepBoat(ark,{left:keys.ArrowLeft||keys.KeyA,right:keys.ArrowRight||keys.KeyD,surge:keys.ArrowUp||keys.KeyW},dt);invuln=Math.max(0,invuln-dt);shield=Math.max(0,shield-dt);if(Math.abs(ark.angle)<.08)harmony=Math.min(100,harmony+s*2.5);spawnClock+=dt;collectClock+=dt;if(spawnClock>=ArkMechanics.obstacleInterval(currentWave)){spawnClock=0;spawnObstacle()}if(collectClock>=2450){collectClock=0;spawnCollectible()}
-for(let i=obstacles.length-1;i>=0;i--){const o=obstacles[i];o.warning=Math.max(0,o.warning-dt);o.y+=o.vy*s;o.x+=o.vx*s;o.angle+=o.rot*s;if(o.type==='WHIRLPOOL'&&o.warning<=0){const dx=o.x-ark.x,dy=o.y-ark.y,d=Math.hypot(dx,dy);if(d<145&&d>1)ark.vx+=dx/d*18*s}if(Math.hypot(o.x-ark.x,o.y-ark.y)<o.radius+T.hitRadius)hitObstacle(o,i);else if(o.y>790)obstacles.splice(i,1)}
-for(let i=collectibles.length-1;i>=0;i--){const c=collectibles[i];c.y+=c.vy*s;c.bob+=s*2;if(Math.hypot(c.x-ark.x,c.y-ark.y)<48){if(c.type==='DOVE'){score+=130;dovesRescued++;harmony=Math.min(100,harmony+22)}else if(c.type==='PITCH'){score+=90;shield=T.shieldMs}else{score+=170;dovesRescued++;hearts=Math.min(5,hearts+1);harmony=100}sparks(c.x,c.y,'#fde68a',12);collectibles.splice(i,1);audio('collect')}else if(c.y>770)collectibles.splice(i,1)}
-for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx*s;p.y+=p.vy*s;p.vx*=.96;p.vy*=.96;p.life-=dt;if(p.life<=0)particles.splice(i,1)}
-lightning.timer-=dt;if(lightning.timer<=0){if(lightning.phase==='none'){lightning={phase:'warning',timer:1400,x:180+Math.random()*920}}else if(lightning.phase==='warning'){lightning.phase='flash';lightning.timer=reduced?80:150;audio('hit')}else{lightning.phase='none';lightning.timer=6500+Math.random()*4500}}
-if(distance>=waveTarget){gameState='CHECKPOINT';$('checkpointModal').classList.remove('hidden')}updateHUD()}
-function updateHUD(){$('hudHearts').textContent='❤️'.repeat(hearts)+'🖤'.repeat(5-hearts);$('hudHarmony').textContent=`🕊 PEACE ${Math.round(harmony)}%`;$('hudScore').textContent=`SCORE ${Math.floor(score)}`;$('status').textContent=(shield>0?'PITCH SHIELD • ':invuln>0?'RECOVERING • ':'CALM WATER • ')+`WAVE ${currentWave}`}
-function cloud(c,offset){ctx.fillStyle=offset?'#17233dcc':'#263756dd';ctx.beginPath();ctx.ellipse(c.x, c.y+offset,c.size,c.size*.28,0,0,6.29);ctx.ellipse(c.x-c.size*.45,c.y-12+offset,c.size*.48,c.size*.36,0,0,6.29);ctx.ellipse(c.x+c.size*.3,c.y-18+offset,c.size*.55,c.size*.4,0,0,6.29);ctx.fill()}
-function render(){const t=reduced?0:worldClock/1000;const sky=ctx.createLinearGradient(0,0,0,720);sky.addColorStop(0,currentWave>3?'#101632':'#08152d');sky.addColorStop(.48,'#12335a');sky.addColorStop(1,'#075985');ctx.fillStyle=sky;ctx.fillRect(0,0,1280,720);
-ctx.fillStyle='rgba(251,191,36,.09)';ctx.beginPath();ctx.arc(1050,165,95,0,6.29);ctx.fill();clouds.forEach((c,i)=>cloud(c,i%2*12));
-ctx.fillStyle='#082f49';ctx.beginPath();ctx.moveTo(0,310);for(let x=0;x<=1280;x+=80)ctx.lineTo(x,300+Math.sin(x*.012+t*.12)*25);ctx.lineTo(1280,430);ctx.lineTo(0,430);ctx.fill();
-for(let band=0;band<4;band++){ctx.strokeStyle=`rgba(${band?125:186},211,252,${.12+band*.06})`;ctx.lineWidth=2+band;ctx.beginPath();for(let x=0;x<=1280;x+=18){const y=370+band*82+Math.sin(x*.018+t*(.35+band*.08)+band)*8;ctx.lineTo(x,y)}ctx.stroke()}
-rain.forEach(r=>{const y=(r.y+t*r.speed)%760;ctx.strokeStyle='rgba(186,230,253,.22)';ctx.beginPath();ctx.moveTo(r.x,y);ctx.lineTo(r.x+7,y+r.len);ctx.stroke()});
-if(lightning.phase==='warning'){ctx.fillStyle='rgba(253,230,138,.08)';ctx.fillRect(lightning.x-75,80,150,520);ctx.fillStyle='#fde68a';ctx.font='bold 18px Courier New';ctx.textAlign='center';ctx.fillText('DISTANT LIGHTNING',lightning.x,145)}if(lightning.phase==='flash'){ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(lightning.x,70);ctx.lineTo(lightning.x-18,145);ctx.lineTo(lightning.x+8,210);ctx.lineTo(lightning.x-30,290);ctx.stroke()}
-obstacles.forEach(o=>{ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.angle);if(o.warning>0){const pulse=reduced?.55:.35+.2*Math.sin(t*8);ctx.strokeStyle=`rgba(253,230,138,${pulse})`;ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,o.radius+18,0,6.29);ctx.stroke();ctx.rotate(-o.angle);ctx.fillStyle='#fde68a';ctx.font='bold 14px Courier New';ctx.textAlign='center';ctx.fillText('CAUTION',0,-o.radius-25)}if(o.type==='LOG'){ctx.fillStyle='#78350f';ctx.fillRect(-18,-34,36,68);ctx.strokeStyle='#d97706';ctx.strokeRect(-18,-34,36,68)}else if(o.type==='ROCK'){ctx.fillStyle='#475569';ctx.beginPath();ctx.moveTo(-25,20);ctx.lineTo(-12,-25);ctx.lineTo(20,-18);ctx.lineTo(27,21);ctx.fill()}else{ctx.strokeStyle='#7dd3fc';ctx.lineWidth=4;for(let r=10;r<40;r+=10){ctx.beginPath();ctx.arc(0,0,r,t+r, t+r+4.4);ctx.stroke()}}ctx.restore()});
-collectibles.forEach(c=>{const bob=reduced?0:Math.sin(c.bob)*5;ctx.save();ctx.translate(c.x,c.y+bob);ctx.fillStyle='rgba(253,230,138,.13)';ctx.beginPath();ctx.arc(0,0,27,0,6.29);ctx.fill();ctx.font='30px sans-serif';ctx.textAlign='center';ctx.fillText(c.type==='DOVE'?'🕊️':c.type==='PITCH'?'🛢️':'🦒',0,10);ctx.restore()});
-ctx.save();ctx.translate(ark.x,ark.y);ctx.rotate(ark.angle);if(!reduced){ctx.fillStyle='rgba(186,230,253,.28)';for(let i=0;i<4;i++){ctx.beginPath();ctx.ellipse((i-1.5)*18,58+i*4,12+i*5,5,0,0,6.29);ctx.fill()}}if(shield>0){ctx.strokeStyle='#67e8f9';ctx.fillStyle='rgba(34,211,238,.12)';ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(0,0,57,87,0,0,6.29);ctx.fill();ctx.stroke()}ctx.globalAlpha=invuln>0&&Math.floor(invuln/120)%2?.42:1;ctx.fillStyle='#713f12';ctx.strokeStyle='#2b1305';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-65);ctx.quadraticCurveTo(40,-38,34,54);ctx.quadraticCurveTo(0,73,-34,54);ctx.quadraticCurveTo(-40,-38,0,-65);ctx.fill();ctx.stroke();ctx.fillStyle='#a16207';ctx.fillRect(-23,-38,46,72);ctx.strokeRect(-23,-38,46,72);ctx.strokeStyle='#fde68a';ctx.lineWidth=2;[-14,10,34].forEach(y=>{ctx.beginPath();ctx.moveTo(-22,y);ctx.lineTo(22,y);ctx.stroke()});ctx.font='20px sans-serif';ctx.textAlign='center';ctx.fillText('🕊️',0,-18);ctx.restore();
-particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life/500);ctx.fillStyle=p.color;ctx.fillRect(p.x-3,p.y-3,6,6)});ctx.globalAlpha=1;const refl=ctx.createLinearGradient(0,500,0,720);refl.addColorStop(0,'rgba(125,211,252,0)');refl.addColorStop(1,'rgba(125,211,252,.08)');ctx.fillStyle=refl;ctx.fillRect(0,500,1280,220)}
-function loop(ts){let elapsed=ArkMechanics.normalizeDelta(lastTime?ts-lastTime:0);lastTime=ts;if(gameState==='PLAYING'){accumulator=Math.min(accumulator+elapsed,T.maxDeltaMs);while(accumulator>=1000/60){update(1000/60);accumulator-=1000/60}}render();requestAnimationFrame(loop)}
-window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','Space'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.code==='Space')shieldOn();if(e.code==='KeyP'||e.code==='Escape')togglePause()});window.addEventListener('keyup',e=>keys[e.code]=false);window.addEventListener('blur',()=>{Object.keys(keys).forEach(k=>keys[k]=false);if(gameState==='PLAYING')togglePause()});
-function bindHold(id,code){const b=$(id),on=e=>{e.preventDefault();keys[code]=true;b.classList.add('active');canvas.focus()},off=e=>{e.preventDefault();keys[code]=false;b.classList.remove('active')};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,off));b.addEventListener('touchcancel',off,{passive:false})}
-bindHold('btnLeft','ArrowLeft');bindHold('btnRight','ArrowRight');bindHold('btnSpeed','ArrowUp');$('btnShield').addEventListener('pointerdown',e=>{e.preventDefault();shieldOn()});$('btnStart').onclick=startGame;$('btnRestart').onclick=startGame;$('btnNext').onclick=nextWave;$('btnPause').onclick=togglePause;$('btnResume').onclick=togglePause;$('btnFullscreen').onclick=async()=>{try{if(!document.fullscreenElement)await $('game-container').requestFullscreen();else await document.exitFullscreen()}catch(e){$('status').textContent='FULLSCREEN UNAVAILABLE • GAME STILL READY'}};
-window.ArkDeluge={getState:()=>({gameState,hearts,score,distance,harmony,currentWave,invuln,shield,ark:{...ark},obstacles:obstacles.length,collectibles:collectibles.length}),start:startGame,pause:togglePause,mechanics:ArkMechanics};
+
+// ==================== PERSISTENCE & AUDIO ====================
+const SAVE_KEY = 'awana_ark_deluge_3d_v1';
+let saveData = { bestScore: 0, bestWave: 1, muted: false };
+try { const raw = localStorage.getItem(SAVE_KEY); if (raw) saveData = Object.assign(saveData, JSON.parse(raw)); } catch (e) {}
+function persistSave() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (e) {}
+  const b = document.getElementById('bestBanner');
+  if (b) b.textContent = `BEST SCORE ${saveData.bestScore} • BEST WAVE ${saveData.bestWave} | A/D steer • W/↑ surge • SPACE shield`;
+}
+
+let actx = null;
+function audio(type) {
+  if (saveData.muted) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!actx) actx = new AC();
+    if (actx.state === 'suspended') actx.resume();
+    const n = actx.currentTime;
+    if (type === 'collect') {
+      [523, 659, 784].forEach((f, idx) => {
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(f, n + idx * 0.05);
+        g.gain.setValueAtTime(0.065, n + idx * 0.05);
+        g.gain.exponentialRampToValueAtTime(0.001, n + idx * 0.05 + 0.18);
+        o.connect(g); g.connect(actx.destination); o.start(n + idx * 0.05); o.stop(n + idx * 0.05 + 0.2);
+      });
+    } else if (type === 'shield') {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(280, n); o.frequency.exponentialRampToValueAtTime(640, n + 0.28);
+      g.gain.setValueAtTime(0.09, n); g.gain.exponentialRampToValueAtTime(0.001, n + 0.32);
+      o.connect(g); g.connect(actx.destination); o.start(n); o.stop(n + 0.34);
+    } else if (type === 'thunder') {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(75, n); o.frequency.exponentialRampToValueAtTime(28, n + 0.55);
+      g.gain.setValueAtTime(0.09, n); g.gain.exponentialRampToValueAtTime(0.001, n + 0.6);
+      o.connect(g); g.connect(actx.destination); o.start(n); o.stop(n + 0.62);
+    } else {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(115, n); o.frequency.exponentialRampToValueAtTime(42, n + 0.25);
+      g.gain.setValueAtTime(0.14, n); g.gain.exponentialRampToValueAtTime(0.001, n + 0.28);
+      o.connect(g); g.connect(actx.destination); o.start(n); o.stop(n + 0.3);
+    }
+  } catch (e) {}
+}
+
+// ==================== THREE.JS 3D SCENE ====================
+const canvas = document.getElementById('gameCanvas');
+const container = document.getElementById('game-container');
+const T = ArkMechanics.TUNING;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+renderer.outputEncoding = THREE.sRGBEncoding;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x06152c);
+scene.fog = new THREE.FogExp2(0x071a36, 0.022);
+
+const camera = new THREE.PerspectiveCamera(52, 16 / 9, 0.2, 120);
+camera.position.set(0, 6.4, 9.6);
+camera.lookAt(0, 0.4, -7.5);
+
+function resize3D() {
+  const rect = container.getBoundingClientRect();
+  const w = Math.max(320, Math.floor(rect.width));
+  const h = Math.max(180, Math.floor(rect.height));
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize3D);
+resize3D();
+
+// Lighting
+const hemi = new THREE.HemisphereLight(0x93c5fd, 0x082f49, 0.85);
+scene.add(hemi);
+
+const moonLight = new THREE.DirectionalLight(0xe0f2fe, 1.15);
+moonLight.position.set(12, 22, -16);
+scene.add(moonLight);
+
+const lightningLight = new THREE.DirectionalLight(0xe0f2fe, 0);
+lightningLight.position.set(0, 26, -12);
+scene.add(lightningLight);
+
+// Coordinate mapping from logical 1280x720 to 3D Ocean
+function toWorldX(lx) { return (lx - 640) * 0.0175; }
+function toWorldZ(ly) { return (ly - 570) * 0.044; }
+function waveHeight(wx, wz, t) {
+  if (reduced) return 0;
+  return Math.sin(wx * 0.34 + t * 2.0) * 0.26
+       + Math.cos(wz * 0.28 - t * 2.6) * 0.30
+       + Math.sin((wx + wz) * 0.22 + t * 1.4) * 0.14;
+}
+
+// ==================== DYNAMIC ROLLING 3D OCEAN ====================
+const oceanGeo = new THREE.PlaneGeometry(54, 68, 36, 42);
+oceanGeo.rotateX(-Math.PI / 2);
+const oceanBase = oceanGeo.attributes.position.array.slice();
+const oceanMat = new THREE.MeshStandardMaterial({
+  color: 0x0b4f7c, roughness: 0.24, metalness: 0.28, flatShading: true
+});
+const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+oceanMesh.position.set(0, 0, -14);
+scene.add(oceanMesh);
+
+// Glowing Sun/Moon Disc breaking through storm clouds on the horizon
+const sunDisc = new THREE.Mesh(
+  new THREE.CircleGeometry(3.4, 24),
+  new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.32, fog: false })
+);
+sunDisc.position.set(11, 12, -52);
+scene.add(sunDisc);
+
+// Glowing 3D Rainbow Arcing Over the Distant Horizon
+const rainbowGroup = new THREE.Group();
+rainbowGroup.position.set(0, -1.5, -44);
+const rbColors = [0xf43f5e, 0xf97316, 0xfacc15, 0x22c55e, 0x38bdf8, 0x818cf8];
+const rbMats = [];
+rbColors.forEach((col, i) => {
+  const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.12, side: THREE.DoubleSide, fog: false });
+  rbMats.push(mat);
+  const arc = new THREE.Mesh(new THREE.RingGeometry(16 + i * 0.65, 16.6 + i * 0.65, 40, 1, 0, Math.PI), mat);
+  rainbowGroup.add(arc);
+});
+scene.add(rainbowGroup);
+
+// 3D Storm Clouds
+const cloudGroup = new THREE.Group();
+const cloudMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.95, flatShading: true });
+const clouds3D = [];
+for (let i = 0; i < 12; i++) {
+  const cg = new THREE.Group();
+  for (let p = 0; p < 3; p++) {
+    const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(2.1 + p * 0.5, 0), cloudMat);
+    puff.position.set((p - 1) * 1.9, (p === 1 ? 0.5 : 0), 0);
+    puff.scale.set(1.4, 0.55, 0.9);
+    cg.add(puff);
+  }
+  cg.position.set(-28 + i * 5.2, 11 + (i % 3) * 1.6, -34 - (i % 4) * 5);
+  cloudGroup.add(cg);
+  clouds3D.push({ mesh: cg, speed: 0.4 + (i % 3) * 0.25 });
+}
+scene.add(cloudGroup);
+
+// 3D Slanted Rain Streaks
+const RAIN_COUNT = reduced ? 0 : 180;
+const rainPos = new Float32Array(RAIN_COUNT * 6);
+for (let i = 0; i < RAIN_COUNT; i++) {
+  const rx = (Math.random() - 0.5) * 32;
+  const ry = Math.random() * 14;
+  const rz = -22 + Math.random() * 30;
+  rainPos[i * 6] = rx; rainPos[i * 6 + 1] = ry; rainPos[i * 6 + 2] = rz;
+  rainPos[i * 6 + 3] = rx + 0.14; rainPos[i * 6 + 4] = ry - 0.85; rainPos[i * 6 + 5] = rz;
+}
+const rainGeo = new THREE.BufferGeometry();
+rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rainLines = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.28 }));
+scene.add(rainLines);
+
+// 3D Lightning Bolt
+const boltGeo = new THREE.BufferGeometry().setFromPoints([
+  new THREE.Vector3(0, 18, 0), new THREE.Vector3(-0.9, 13, 0),
+  new THREE.Vector3(0.5, 9, 0), new THREE.Vector3(-1.2, 4.5, 0), new THREE.Vector3(0, 0, 0)
+]);
+const boltLine = new THREE.Line(boltGeo, new THREE.LineBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0 }));
+scene.add(boltLine);
+
+// ==================== PROCEDURAL WOOD TEXTURE & 3D NOAH'S ARK ====================
+function makeWoodTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#7c4319';
+  g.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 16) {
+    g.fillStyle = y % 32 === 0 ? '#693612' : '#8a4c1e';
+    g.fillRect(0, y, 256, 15);
+    g.fillStyle = '#3b1d08';
+    g.fillRect(0, y + 15, 256, 1);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 2);
+  return tex;
+}
+
+const woodTex = makeWoodTexture();
+const hullMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.72 });
+const deckMat = new THREE.MeshStandardMaterial({ color: 0xa16207, roughness: 0.65 });
+const roofMat = new THREE.MeshStandardMaterial({ color: 0x5c2d0c, roughness: 0.78 });
+const winMat  = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+
+const ark3D = new THREE.Group();
+scene.add(ark3D);
+
+// Main Hull Body
+const hullBody = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.72, 2.75), hullMat);
+hullBody.position.y = 0.24;
+ark3D.add(hullBody);
+
+// Tapered Bow (Front Prow) & Stern
+const bowGeo = new THREE.ConeGeometry(0.95, 1.05, 4);
+bowGeo.rotateY(Math.PI / 4);
+bowGeo.rotateX(-Math.PI / 2);
+const bow = new THREE.Mesh(bowGeo, hullMat);
+bow.scale.set(1.08, 0.56, 1);
+bow.position.set(0, 0.28, -1.86);
+ark3D.add(bow);
+
+const stern = new THREE.Mesh(bowGeo, hullMat);
+stern.rotation.y = Math.PI;
+stern.scale.set(1.06, 0.54, 0.75);
+stern.position.set(0, 0.26, 1.72);
+ark3D.add(stern);
+
+// Multi-Deck Cabin House + Pitched Roof
+const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.62, 2.05), deckMat);
+cabin.position.set(0, 0.86, 0.02);
+ark3D.add(cabin);
+
+const roof = new THREE.Mesh(new THREE.ConeGeometry(0.98, 0.45, 4), roofMat);
+roof.rotation.y = Math.PI / 4;
+roof.scale.set(0.92, 1, 1.68);
+roof.position.set(0, 1.38, 0.02);
+ark3D.add(roof);
+
+// Warm Glowing Cabin Windows
+[-0.57, 0.57].forEach(wx => {
+  [-0.65, 0, 0.65].forEach(wz => {
+    const w = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.16, 0.22), winMat);
+    w.position.set(wx, 0.90, wz);
+    ark3D.add(w);
+  });
+});
+
+// Warm Lantern Light Mounted on the Ark
+const arkLantern = new THREE.PointLight(0xfbbf24, 1.6, 9);
+arkLantern.position.set(0, 1.6, 0);
+ark3D.add(arkLantern);
+
+// Glowing 3D Pitch Shield Dome
+const shieldDomeMat = new THREE.MeshBasicMaterial({
+  color: 0x38bdf8, transparent: true, opacity: 0.24, wireframe: false, side: THREE.DoubleSide, depthWrite: false
+});
+const shieldDome = new THREE.Mesh(new THREE.SphereGeometry(2.15, 22, 16), shieldDomeMat);
+shieldDome.scale.set(0.85, 0.75, 1.25);
+shieldDome.position.y = 0.55;
+shieldDome.visible = false;
+ark3D.add(shieldDome);
+
+// Foaming 3D Wake Trail behind Ark
+const wakeMeshes = [];
+const wakeGeo = new THREE.RingGeometry(0.18, 0.42, 14);
+wakeGeo.rotateX(-Math.PI / 2);
+for (let i = 0; i < 10; i++) {
+  const m = new THREE.Mesh(wakeGeo, new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0, depthWrite: false }));
+  scene.add(m);
+  wakeMeshes.push({ mesh: m, x: 0, z: 2, life: 0 });
+}
+let wakeIdx = 0, wakeTimer = 0;
+
+// ==================== 3D OBSTACLE & COLLECTIBLE MESH BUILDERS ====================
+const logGeo = new THREE.CylinderGeometry(0.32, 0.36, 2.0, 10);
+logGeo.rotateZ(Math.PI / 2);
+const rockGeo = new THREE.DodecahedronGeometry(0.75, 0);
+const rockMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.92, flatShading: true });
+const warnRingGeo = new THREE.RingGeometry(0.95, 1.18, 22);
+warnRingGeo.rotateX(-Math.PI / 2);
+
+function createObstacleMesh(type) {
+  const g = new THREE.Group();
+  if (type === 'LOG') {
+    const m = new THREE.Mesh(logGeo, hullMat);
+    m.position.y = 0.15;
+    g.add(m);
+  } else if (type === 'ROCK') {
+    const m = new THREE.Mesh(rockGeo, rockMat);
+    m.scale.set(1.1, 0.95, 1.0);
+    m.position.y = 0.28;
+    g.add(m);
+    const foam = new THREE.Mesh(new THREE.RingGeometry(0.75, 1.02, 18), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
+    foam.rotation.x = -Math.PI / 2; foam.position.y = 0.06;
+    g.add(foam);
+  } else {
+    // Swirling 3D Whirlpool Vortex
+    for (let r = 0; r < 3; r++) {
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.45 + r * 0.38, 0.06, 8, 22),
+        new THREE.MeshBasicMaterial({ color: r === 0 ? 0xe0f2fe : 0x38bdf8, transparent: true, opacity: 0.85 - r * 0.2 })
+      );
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.06 - r * 0.04;
+      g.add(ring);
+    }
+  }
+  const warn = new THREE.Mesh(warnRingGeo, new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.75, side: THREE.DoubleSide }));
+  warn.position.y = 0.12;
+  g.add(warn);
+  g.userData.warn = warn;
+  scene.add(g);
+  return g;
+}
+
+function createCollectibleMesh(type) {
+  const g = new THREE.Group();
+  const halo = new THREE.Mesh(
+    new THREE.RingGeometry(0.62, 0.82, 20),
+    new THREE.MeshBasicMaterial({ color: type === 'PITCH' ? 0x38bdf8 : 0xfde047, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+  );
+  halo.rotation.x = -Math.PI / 2;
+  halo.position.y = 0.08;
+  g.add(halo);
+
+  if (type === 'DOVE') {
+    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xbae6fd, emissiveIntensity: 0.35 });
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), whiteMat);
+    body.scale.set(0.8, 0.7, 1.4); body.position.y = 0.95;
+    const wL = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.05, 0.26), whiteMat);
+    wL.position.set(-0.36, 0.98, 0);
+    const wR = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.05, 0.26), whiteMat);
+    wR.position.set(0.36, 0.98, 0);
+    g.add(body, wL, wR);
+    g.userData.wings = [wL, wR];
+  } else if (type === 'PITCH') {
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.78, 12), new THREE.MeshStandardMaterial({ color: 0x0e7490, roughness: 0.4, emissive: 0x06b6d4, emissiveIntensity: 0.3 }));
+    barrel.position.y = 0.42;
+    g.add(barrel);
+  } else {
+    // Rescue Animal Raft (Giraffe silhouette on wooden raft!)
+    const raft = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.14, 1.05), hullMat);
+    raft.position.y = 0.12;
+    const girMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.6 });
+    const gBody = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.32, 0.55), girMat);
+    gBody.position.y = 0.42;
+    const gNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.65, 8), girMat);
+    gNeck.position.set(0, 0.82, -0.16);
+    const gHead = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.26), girMat);
+    gHead.position.set(0, 1.16, -0.22);
+    g.add(raft, gBody, gNeck, gHead);
+  }
+  scene.add(g);
+  return g;
+}
+
+// 3D Spark Particles
+const sparks3D = [];
+const sparkGeo = new THREE.SphereGeometry(0.08, 6, 6);
+function sparks(lx, ly, colorHex, count = 10) {
+  if (reduced) return;
+  const wx = toWorldX(lx), wz = toWorldZ(ly);
+  const col = new THREE.Color(colorHex);
+  for (let i = 0; i < count; i++) {
+    const m = new THREE.Mesh(sparkGeo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 1 }));
+    m.position.set(wx, 0.6, wz);
+    scene.add(m);
+    sparks3D.push({
+      mesh: m,
+      vx: (Math.random() - 0.5) * 0.26,
+      vy: 0.08 + Math.random() * 0.22,
+      vz: (Math.random() - 0.5) * 0.26,
+      life: 1
+    });
+  }
+}
+
+// ==================== GAME STATE & LOOP ====================
+const keys = {}, ark = ArkMechanics.createBoat();
+let gameState = 'START', previousState = 'PLAYING';
+let hearts = 5, score = 0, dovesRescued = 0, distance = 0, harmony = 100;
+let currentWave = 1, waveStartDist = 0, waveTarget = 520;
+let invuln = 0, shield = 0, spawnClock = 0, collectClock = 0, worldClock = 0;
+let lastTime = 0, accumulator = 0, shake = 0, calloutTimer = 0;
+let lightning = { phase: 'none', timer: 6000, x: 900 };
+let obstacles = [], collectibles = [];
+
+function showCallout(text, color = '#fde68a', ms = 1300) {
+  const el = $('callout');
+  el.textContent = text;
+  el.style.color = color;
+  el.classList.add('show');
+  calloutTimer = ms;
+}
+
+function clearEntities() {
+  obstacles.forEach(o => { if (o.mesh) scene.remove(o.mesh); });
+  collectibles.forEach(c => { if (c.mesh) scene.remove(c.mesh); });
+  obstacles = []; collectibles = [];
+}
+
+function resetBoat() { Object.assign(ark, ArkMechanics.createBoat()); }
+
+function startGame() {
+  clearEntities();
+  gameState = 'PLAYING';
+  hearts = 5; score = 0; dovesRescued = 0; distance = 0; harmony = 100;
+  currentWave = 1; waveStartDist = 0; waveTarget = 520;
+  invuln = shield = spawnClock = collectClock = shake = 0;
+  resetBoat();
+  lastTime = performance.now(); accumulator = 0;
+  ['startModal', 'gameOverModal', 'checkpointModal', 'pauseModal'].forEach(id => $(id).classList.add('hidden'));
+  canvas.focus();
+  updateHUD();
+  audio('collect');
+}
+
+function nextWave() {
+  clearEntities();
+  currentWave++;
+  waveStartDist = distance;
+  waveTarget = distance + 560 + currentWave * 60;
+  spawnClock = collectClock = 0;
+  gameState = 'PLAYING';
+  $('checkpointModal').classList.add('hidden');
+  lastTime = performance.now();
+  canvas.focus();
+  showCallout(`🌊 WAVE ${currentWave} — SAIL ON!`, '#7dd3fc', 1600);
+}
+
+function togglePause() {
+  if (gameState === 'PLAYING') {
+    previousState = 'PLAYING'; gameState = 'PAUSED';
+    $('pauseModal').classList.remove('hidden');
+  } else if (gameState === 'PAUSED') {
+    gameState = previousState;
+    $('pauseModal').classList.add('hidden');
+    lastTime = performance.now(); canvas.focus();
+  }
+}
+
+function gameOver() {
+  gameState = 'GAMEOVER';
+  const finalScore = Math.floor(score);
+  if (finalScore > saveData.bestScore) saveData.bestScore = finalScore;
+  if (currentWave > saveData.bestWave) saveData.bestWave = currentWave;
+  persistSave();
+  $('finalStats').textContent = `Score ${finalScore} (Best ${saveData.bestScore}) • Rescued ${dovesRescued} • Wave ${currentWave} • ${Math.floor(distance)}m`;
+  $('gameOverModal').classList.remove('hidden');
+}
+
+function shieldOn() {
+  if (gameState === 'PLAYING' && shield <= 0 && harmony >= 15) {
+    shield = T.shieldMs;
+    harmony = Math.max(0, harmony - 15);
+    audio('shield');
+    showCallout('🛡️ PITCH SHIELD ACTIVE!', '#67e8f9', 1300);
+  }
+}
+
+function spawnObstacle() {
+  const r = Math.random();
+  const type = r < 0.5 ? 'LOG' : r < 0.78 ? 'ROCK' : 'WHIRLPOOL';
+  const radius = type === 'WHIRLPOOL' ? 38 : type === 'ROCK' ? 25 : 23;
+  obstacles.push({
+    type, x: 95 + Math.random() * 1090, y: -90, radius,
+    vx: (Math.random() - 0.5) * 18,
+    vy: ArkMechanics.hazardSpeed(currentWave, Math.random()),
+    angle: Math.random() * 6.28, rot: (Math.random() - 0.5) * 0.9,
+    warning: T.warningMs,
+    mesh: createObstacleMesh(type)
+  });
+}
+
+function spawnCollectible() {
+  const arr = ['DOVE', 'PITCH', 'ANIMAL'];
+  const type = arr[Math.floor(Math.random() * arr.length)];
+  collectibles.push({
+    type, x: 105 + Math.random() * 1070, y: -60, vy: 76, bob: Math.random() * 6.28,
+    mesh: createCollectibleMesh(type)
+  });
+}
+
+function hitObstacle(o, index) {
+  if (o.warning > 0) return;
+  if (shield > 0) {
+    if (o.mesh) scene.remove(o.mesh);
+    obstacles.splice(index, 1);
+    score += 40;
+    sparks(o.x, o.y, '#67e8f9', 12);
+    audio('collect');
+    return;
+  }
+  if (invuln <= 0) {
+    hearts--;
+    invuln = T.invulnerabilityMs;
+    harmony = Math.max(0, harmony - 18);
+    shake = 0.45;
+    ArkMechanics.applyCollision(ark, ark.x < o.x ? -1 : 1);
+    if (o.mesh) scene.remove(o.mesh);
+    obstacles.splice(index, 1);
+    sparks(ark.x, ark.y, '#fda4af', 16);
+    audio('hit');
+    if (hearts <= 0) gameOver();
+  }
+}
+
+function update(ms) {
+  const dt = ArkMechanics.normalizeDelta(ms), s = dt / 1000;
+  const surging = !!(keys.ArrowUp || keys.KeyW);
+  const speedMult = surging ? 1.42 : 1.0;
+
+  worldClock += dt;
+  distance += s * T.progressSpeed * speedMult;
+  score += s * 6 * speedMult;
+
+  if (shake > 0) shake = Math.max(0, shake - s * 1.4);
+  if (calloutTimer > 0) { calloutTimer -= dt; if (calloutTimer <= 0) $('callout').classList.remove('show'); }
+
+  ArkMechanics.stepBoat(ark, { left: keys.ArrowLeft || keys.KeyA, right: keys.ArrowRight || keys.KeyD, surge: surging }, dt);
+  invuln = Math.max(0, invuln - dt);
+  shield = Math.max(0, shield - dt);
+  if (Math.abs(ark.angle) < 0.08) harmony = Math.min(100, harmony + s * 2.5);
+
+  spawnClock += dt * speedMult;
+  collectClock += dt * speedMult;
+  if (spawnClock >= ArkMechanics.obstacleInterval(currentWave)) { spawnClock = 0; spawnObstacle(); }
+  if (collectClock >= 2450) { collectClock = 0; spawnCollectible(); }
+
+  for (let i = obstacles.length - 1; i >= 0; i--) {
+    const o = obstacles[i];
+    o.warning = Math.max(0, o.warning - dt);
+    o.y += o.vy * speedMult * s;
+    o.x += o.vx * s;
+    o.angle += o.rot * s;
+    if (o.type === 'WHIRLPOOL' && o.warning <= 0) {
+      const dx = o.x - ark.x, dy = o.y - ark.y, d = Math.hypot(dx, dy);
+      if (d < 145 && d > 1) ark.vx += (dx / d) * 18 * s;
+    }
+    if (Math.hypot(o.x - ark.x, o.y - ark.y) < o.radius + T.hitRadius) {
+      hitObstacle(o, i);
+    } else if (o.y > 790) {
+      if (o.mesh) scene.remove(o.mesh);
+      obstacles.splice(i, 1);
+    }
+  }
+
+  for (let i = collectibles.length - 1; i >= 0; i--) {
+    const c = collectibles[i];
+    c.y += c.vy * speedMult * s;
+    c.bob += s * 3.5;
+    if (Math.hypot(c.x - ark.x, c.y - ark.y) < 48) {
+      if (c.type === 'DOVE') { score += 130; dovesRescued++; harmony = Math.min(100, harmony + 22); showCallout('🕊️ DOVE RESCUED +130', '#fde68a', 1000); }
+      else if (c.type === 'PITCH') { score += 90; shield = T.shieldMs; showCallout('🛡️ PITCH SHIELD!', '#67e8f9', 1000); }
+      else { score += 170; dovesRescued++; hearts = Math.min(5, hearts + 1); harmony = 100; showCallout('🦒 ANIMAL SAVED +1 ❤️', '#6ee7b7', 1100); }
+      sparks(c.x, c.y, '#fde68a', 14);
+      if (c.mesh) scene.remove(c.mesh);
+      collectibles.splice(i, 1);
+      audio('collect');
+    } else if (c.y > 770) {
+      if (c.mesh) scene.remove(c.mesh);
+      collectibles.splice(i, 1);
+    }
+  }
+
+  // Lightning & Thunder Cycle
+  lightning.timer -= dt;
+  if (lightning.timer <= 0) {
+    if (lightning.phase === 'none') {
+      lightning = { phase: 'warning', timer: 1300, x: 180 + Math.random() * 920 };
+    } else if (lightning.phase === 'warning') {
+      lightning.phase = 'flash';
+      lightning.timer = reduced ? 80 : 180;
+      audio('thunder');
+    } else {
+      lightning.phase = 'none';
+      lightning.timer = 6500 + Math.random() * 4500;
+    }
+  }
+
+  if (distance >= waveTarget) {
+    gameState = 'CHECKPOINT';
+    if (currentWave > saveData.bestWave) { saveData.bestWave = currentWave; persistSave(); }
+    $('checkpointModal').classList.remove('hidden');
+  }
+  updateHUD();
+}
+
+function updateHUD() {
+  $('hudHearts').textContent = '❤️'.repeat(hearts) + '🖤'.repeat(5 - hearts);
+  $('hudHarmony').textContent = `🕊 PEACE ${Math.round(harmony)}%`;
+  $('hudScore').textContent = `SCORE ${Math.floor(score)}`;
+  const surging = !!(keys.ArrowUp || keys.KeyW);
+  $('status').textContent = (shield > 0 ? 'PITCH SHIELD • ' : invuln > 0 ? 'RECOVERING • ' : surging ? 'SURGING • ' : 'SAILING • ') + `WAVE ${currentWave}`;
+  const pct = Math.max(0, Math.min(100, ((distance - waveStartDist) / Math.max(1, waveTarget - waveStartDist)) * 100));
+  $('waveFill').style.width = `${pct}%`;
+}
+
+// ==================== 3D SCENE RENDER SYNC ====================
+function render3D() {
+  const t = reduced ? 0 : worldClock / 1000;
+  const surging = gameState === 'PLAYING' && !!(keys.ArrowUp || keys.KeyW);
+
+  // 1. Animate Rolling 3D Ocean Vertices
+  if (!reduced) {
+    const pos = oceanGeo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const bx = oceanBase[i * 3];
+      const bz = oceanBase[i * 3 + 2];
+      pos.setY(i, waveHeight(bx, bz - 14, t));
+    }
+    pos.needsUpdate = true;
+    oceanGeo.computeVertexNormals();
+  }
+
+  // 2. Clouds & Rain
+  clouds3D.forEach(c => {
+    if (!reduced) {
+      c.mesh.position.x += c.speed * 0.016;
+      if (c.mesh.position.x > 30) c.mesh.position.x = -30;
+    }
+  });
+  if (RAIN_COUNT > 0) {
+    const rp = rainGeo.attributes.position.array;
+    for (let i = 0; i < RAIN_COUNT; i++) {
+      rp[i * 6 + 1] -= 0.45;
+      rp[i * 6 + 4] -= 0.45;
+      if (rp[i * 6 + 1] < 0) {
+        const rx = (Math.random() - 0.5) * 32;
+        const ry = 13 + Math.random() * 3;
+        const rz = -22 + Math.random() * 30;
+        rp[i * 6] = rx; rp[i * 6 + 1] = ry; rp[i * 6 + 2] = rz;
+        rp[i * 6 + 3] = rx + 0.14; rp[i * 6 + 4] = ry - 0.85; rp[i * 6 + 5] = rz;
+      }
+    }
+    rainGeo.attributes.position.needsUpdate = true;
+  }
+
+  // 3. Lightning & Horizon Rainbow
+  if (lightning.phase === 'flash') {
+    lightningLight.intensity = 3.2;
+    boltLine.position.set(toWorldX(lightning.x), 0, -28);
+    boltLine.material.opacity = 0.95;
+    scene.background.setHex(0x1e3a5f);
+  } else {
+    lightningLight.intensity = 0;
+    boltLine.material.opacity = 0;
+    scene.background.setHex(currentWave > 3 ? 0x050e24 : 0x071a36);
+  }
+  const waveProg = Math.max(0, Math.min(1, (distance - waveStartDist) / Math.max(1, waveTarget - waveStartDist)));
+  const rbAlpha = gameState === 'CHECKPOINT' ? 0.65 : (0.10 + waveProg * 0.35);
+  rbMats.forEach(m => { m.opacity = rbAlpha; });
+
+  // 4. Position 3D Noah's Ark on Waves
+  const ax = toWorldX(ark.x);
+  const az = toWorldZ(ark.y);
+  const ay = waveHeight(ax, az, t);
+  ark3D.position.set(ax, ay, az);
+  ark3D.rotation.y = -ark.angle * 0.95;
+  ark3D.rotation.z = -ark.angle * 0.85 + Math.sin(t * 2.3) * 0.04;
+  ark3D.rotation.x = Math.cos(t * 2.1) * 0.05 + (surging ? 0.06 : 0);
+  ark3D.visible = !(invuln > 0 && Math.floor(invuln / 110) % 2);
+
+  shieldDome.visible = shield > 0;
+  if (shield > 0) {
+    shieldDome.rotation.y = t * 1.4;
+    shieldDomeMat.opacity = 0.18 + Math.sin(t * 7) * 0.06;
+  }
+
+  // Foaming Wake Trail
+  if (!reduced && gameState === 'PLAYING') {
+    wakeTimer++;
+    if (wakeTimer >= (surging ? 4 : 7)) {
+      wakeTimer = 0;
+      const w = wakeMeshes[wakeIdx];
+      wakeIdx = (wakeIdx + 1) % wakeMeshes.length;
+      w.x = ax; w.z = az + 1.6; w.life = 1;
+    }
+  }
+  wakeMeshes.forEach(w => {
+    if (w.life > 0) {
+      w.z += surging ? 0.19 : 0.12;
+      w.life -= 0.025;
+      w.mesh.position.set(w.x, waveHeight(w.x, w.z, t) + 0.06, w.z);
+      const sc = 1 + (1 - w.life) * 2.2;
+      w.mesh.scale.set(sc, sc, 1);
+      w.mesh.material.opacity = Math.max(0, w.life * 0.38);
+    } else {
+      w.mesh.material.opacity = 0;
+    }
+  });
+
+  // 5. Sync 3D Obstacles & Collectibles
+  obstacles.forEach(o => {
+    if (!o.mesh) return;
+    const ox = toWorldX(o.x), oz = toWorldZ(o.y);
+    o.mesh.position.set(ox, waveHeight(ox, oz, t), oz);
+    if (o.type === 'WHIRLPOOL') o.mesh.rotation.y = t * 5.5;
+    else o.mesh.rotation.y = o.angle;
+    if (o.mesh.userData.warn) {
+      o.mesh.userData.warn.visible = o.warning > 0;
+      if (o.warning > 0) {
+        const s = 1 + Math.sin(t * 10) * 0.12;
+        o.mesh.userData.warn.scale.set(s, s, 1);
+      }
+    }
+  });
+
+  collectibles.forEach(c => {
+    if (!c.mesh) return;
+    const cx = toWorldX(c.x), cz = toWorldZ(c.y);
+    c.mesh.position.set(cx, waveHeight(cx, cz, t) + Math.sin(c.bob) * 0.12, cz);
+    c.mesh.rotation.y = t * 1.8;
+    if (c.mesh.userData.wings) {
+      const flap = Math.sin(t * 12) * 0.55;
+      c.mesh.userData.wings[0].rotation.z = flap;
+      c.mesh.userData.wings[1].rotation.z = -flap;
+    }
+  });
+
+  // 6. 3D Spark Particles
+  for (let i = sparks3D.length - 1; i >= 0; i--) {
+    const sp = sparks3D[i];
+    sp.mesh.position.x += sp.vx;
+    sp.mesh.position.y += sp.vy;
+    sp.mesh.position.z += sp.vz;
+    sp.vy -= 0.012;
+    sp.life -= 0.032;
+    sp.mesh.material.opacity = Math.max(0, sp.life);
+    if (sp.life <= 0) { scene.remove(sp.mesh); sp.mesh.material.dispose(); sparks3D.splice(i, 1); }
+  }
+
+  // 7. Dynamic Chase Camera
+  const targetFov = surging ? 57 : 52;
+  if (Math.abs(camera.fov - targetFov) > 0.1) {
+    camera.fov += (targetFov - camera.fov) * 0.1;
+    camera.updateProjectionMatrix();
+  }
+  const camX = ax * 0.45 + (shake > 0 ? (Math.random() - 0.5) * shake : 0);
+  const camY = 6.3 + (shake > 0 ? (Math.random() - 0.5) * shake : 0);
+  camera.position.x += (camX - camera.position.x) * 0.1;
+  camera.position.y += (camY - camera.position.y) * 0.1;
+  camera.lookAt(ax * 0.35, 0.4, -7.8);
+
+  renderer.render(scene, camera);
+}
+
+function loop(ts) {
+  const elapsed = ArkMechanics.normalizeDelta(lastTime ? ts - lastTime : 0);
+  lastTime = ts;
+  if (gameState === 'PLAYING') {
+    accumulator = Math.min(accumulator + elapsed, T.maxDeltaMs);
+    while (accumulator >= 1000 / 60) {
+      update(1000 / 60);
+      accumulator -= 1000 / 60;
+    }
+  }
+  render3D();
+  requestAnimationFrame(loop);
+}
+
+// ==================== INPUT & UI BINDINGS ====================
+window.addEventListener('keydown', e => {
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space'].includes(e.code)) e.preventDefault();
+  keys[e.code] = true;
+  if (e.code === 'Space') shieldOn();
+  if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+window.addEventListener('blur', () => {
+  Object.keys(keys).forEach(k => { keys[k] = false; });
+  if (gameState === 'PLAYING') togglePause();
+});
+
+function bindHold(id, code) {
+  const b = $(id);
+  const on = e => { e.preventDefault(); keys[code] = true; b.classList.add('active'); canvas.focus(); };
+  const off = e => { e.preventDefault(); keys[code] = false; b.classList.remove('active'); };
+  b.addEventListener('pointerdown', on);
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => b.addEventListener(n, off));
+  b.addEventListener('touchcancel', off, { passive: false });
+}
+bindHold('btnLeft', 'ArrowLeft');
+bindHold('btnRight', 'ArrowRight');
+bindHold('btnSpeed', 'ArrowUp');
+$('btnShield').addEventListener('pointerdown', e => { e.preventDefault(); shieldOn(); });
+$('btnStart').onclick = startGame;
+$('btnRestart').onclick = startGame;
+$('btnNext').onclick = nextWave;
+$('btnPause').onclick = togglePause;
+$('btnResume').onclick = togglePause;
+
+const muteBtn = $('btnMute');
+function syncMute() { muteBtn.textContent = saveData.muted ? '🔇' : '🔊'; }
+muteBtn.onclick = () => { saveData.muted = !saveData.muted; persistSave(); syncMute(); };
+syncMute();
+
+$('btnFullscreen').onclick = async () => {
+  try {
+    if (!document.fullscreenElement) await $('game-container').requestFullscreen();
+    else await document.exitFullscreen();
+  } catch (e) { $('status').textContent = 'FULLSCREEN UNAVAILABLE • GAME STILL READY'; }
+};
+
+persistSave();
+window.ArkDeluge = {
+  getState: () => ({ gameState, hearts, score, distance, harmony, currentWave, invuln, shield, ark: { ...ark }, obstacles: obstacles.length, collectibles: collectibles.length }),
+  start: startGame,
+  pause: togglePause,
+  mechanics: ArkMechanics
+};
 requestAnimationFrame(loop);
 </script>
 </body>
