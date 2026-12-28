@@ -1,5 +1,5 @@
 // Awana Retro Arcade — Offline Service Worker
-const CACHE_NAME = 'awanacade-v43';
+const CACHE_NAME = 'awanacade-v44';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
